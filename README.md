@@ -158,54 +158,8 @@ TSSMS provides a unified digital infrastructure for Teklehaymanot Secondary Scho
 │       ├── AnnouncementsModule.tsx# Notice board
 │       ├── TimetableModule.tsx # Weekly schedules
 │       └── DocPanel.tsx        # Built-in documentation & user guide drawer
-```
 
----
 
-## 🚀 Installation & Getting Started
 
-### Prerequisites
-* Node.js (v18 or higher)
-* npm or bun
-
-### Local Setup Instructions
-
-1. **Clone or Extract Project Files**
-   Ensure all files from the workspace are extracted into a local directory.
-
-2. **Install Dependencies**
-   ```bash
-   npm install
-   ```
-
-3. **Start Development Server**
-   ```bash
-   npm run dev
-   ```
-   The application will start at `http://localhost:3000`.
-
-4. **Build for Production**
-   ```bash
-   npm run build
-   ```
-
-5. **Start Production Server**
-   ```bash
-   npm start
-   ```
-
----
-
-## 📥 How to Download / Export Project ZIP
-
-To download the complete project as a `.zip` archive from **Google AI Studio**:
-
-1. **Look at the Top Navigation Bar or Settings Menu** in your AI Studio window.
-2. Click on the **Settings Gear Icon** ⚙️ or the **Export / Share button** located at the top right of the screen.
-3. Select **"Export App"** or **"Download ZIP"**.
-4. The system will automatically bundle all project source code (`src/`, `server.ts`, `package.json`, `README.md`, etc.) into a ZIP file and prompt your browser to save it locally.
-5. Once downloaded, extract the ZIP, run `npm install` and `npm run dev` in your terminal to start working locally!
-
----
 
 *Teklehaymanot Secondary School Management System — Built for Educational Excellence.*
