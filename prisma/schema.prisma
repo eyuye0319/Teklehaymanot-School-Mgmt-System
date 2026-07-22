@@ -1,0 +1,308 @@
+// prisma/schema.prisma
+// Prisma schema for Teklehaymanot Secondary School Management System (TSSMS)
+// Designed for PostgreSQL database
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  SUPER_ADMIN
+  SCHOOL_ADMIN
+  TEACHER
+  STUDENT
+  PARENT
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
+enum ExamType {
+  QUIZ
+  TEST
+  MIDTERM
+  FINAL
+  ASSIGNMENT
+}
+
+enum PaymentStatus {
+  PAID
+  PARTIAL
+  UNPAID
+}
+
+enum AnnouncementCategory {
+  GENERAL
+  IMPORTANT
+  ACADEMIC
+  EVENT
+}
+
+// 1. Users Table (Core Auth & Profile)
+model User {
+  id            String         @id @default(uuid())
+  email         String         @unique
+  passwordHash  String
+  name          String
+  role          Role
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  
+  // Relations
+  studentProfile Student?
+  teacherProfile Teacher?
+  parentProfile  Parent?
+  announcements  Announcement[] @relation("PublishedAnnouncements")
+}
+
+// 2. Students Table
+model Student {
+  id             String         @id @default(uuid())
+  userId         String         @unique
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  studentId      String         @unique // Generated, e.g., TSS/2026/0001
+  dateOfBirth    DateTime
+  gender         String
+  address        String?
+  enrollmentDate DateTime       @default(now())
+  
+  // Class Relationship
+  classId        String?
+  class          Class?         @relation(fields: [classId], references: [id], onDelete: SetNull)
+  
+  // Parent Relationship
+  parentId       String?
+  parent         Parent?        @relation(fields: [parentId], references: [id], onDelete: SetNull)
+  
+  // Academic & Administrative Relations
+  attendance     Attendance[]
+  results        Result[]
+  submissions    Submission[]
+  borrowRecords  BorrowRecord[]
+  payments       Payment[]
+}
+
+// 3. Teachers Table
+model Teacher {
+  id             String         @id @default(uuid())
+  userId         String         @unique
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  teacherId      String         @unique // e.g., TCH/2026/0001
+  specialization String?
+  workload       Int            @default(0) // credit hours or classes per week
+  bio            String?
+  
+  // Relations
+  advisedClasses Class[]        @relation("ClassAdvisor")
+  subjects       Subject[]      @relation("TeacherSubjects")
+  timetables     Timetable[]
+}
+
+// 4. Parents Table
+model Parent {
+  id            String    @id @default(uuid())
+  userId        String    @unique
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phone         String
+  occupation    String?
+  address       String?
+  
+  // Relations
+  students      Student[]
+}
+
+// 5. Classes Table (Grade & Sections)
+model Class {
+  id               String       @id @default(uuid())
+  name             String       // e.g., "Grade 10A"
+  grade            Int          // 9, 10, 11, or 12
+  section          String       // "A", "B", "C", etc.
+  academicYear     String       // e.g., "2025/2026"
+  
+  // Advisor Teacher relation
+  advisorTeacherId String?
+  advisorTeacher   Teacher?     @relation("ClassAdvisor", fields: [advisorTeacherId], references: [id], onDelete: SetNull)
+  
+  // Relations
+  students         Student[]
+  subjects         Subject[]
+  attendance       Attendance[]
+  timetables       Timetable[]
+}
+
+// 6. Subjects Table
+model Subject {
+  id          String       @id @default(uuid())
+  name        String       // e.g., "Mathematics"
+  code        String       // e.g., "MATH10"
+  creditHours Int          @default(4)
+  
+  // Relations
+  classId     String
+  class       Class        @relation(fields: [classId], references: [id], onDelete: Cascade)
+  
+  teacherId   String?
+  teacher     Teacher?     @relation("TeacherSubjects", fields: [teacherId], references: [id], onDelete: SetNull)
+  
+  exams       Exam[]
+  assignments Assignment[]
+  timetables  Timetable[]
+}
+
+// 7. Attendance Table
+model Attendance {
+  id        String           @id @default(uuid())
+  studentId String
+  student   Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  classId   String
+  class     Class            @relation(fields: [classId], references: [id], onDelete: Cascade)
+  date      DateTime         @default(now())
+  status    AttendanceStatus
+  remarks   String?
+  
+  @@unique([studentId, date])
+}
+
+// 8. Exams Table
+model Exam {
+  id          String    @id @default(uuid())
+  name        String    // e.g., "Mid-Semester Exam"
+  type        ExamType  @default(MIDTERM)
+  maxMarks    Float     @default(100.0)
+  date        DateTime
+  
+  subjectId   String
+  subject     Subject   @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  
+  results     Result[]
+}
+
+// 9. Results Table
+model Result {
+  id             String   @id @default(uuid())
+  studentId      String
+  student        Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  examId         String
+  exam           Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  
+  marksObtained  Float
+  grade          String   // e.g., "A", "B+", "C"
+  gpa            Float    // GPA contribution
+  remarks        String?
+  
+  @@unique([studentId, examId])
+}
+
+// 10. Assignments Table
+model Assignment {
+  id          String       @id @default(uuid())
+  title       String
+  description String
+  dueDate     DateTime
+  createdAt   DateTime     @default(now())
+  
+  subjectId   String
+  subject     Subject      @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  
+  submissions Submission[]
+}
+
+// 11. Submissions Table
+model Submission {
+  id           String     @id @default(uuid())
+  assignmentId String
+  assignment   Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  studentId    String
+  student      Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  
+  submittedAt  DateTime   @default(now())
+  fileUrl      String?    // path or simulated file path
+  fileName     String?    // e.g. "Math_Assignment_Final.pdf"
+  grade        Float?     // graded marks
+  feedback     String?
+  status       String     @default("SUBMITTED") // "SUBMITTED", "GRADED", "LATE"
+  
+  @@unique([assignmentId, studentId])
+}
+
+// 12. Books Table (Library)
+model Book {
+  id                String         @id @default(uuid())
+  title             String
+  author            String
+  isbn              String         @unique
+  category          String
+  quantity          Int            @default(1)
+  availableQuantity Int            @default(1)
+  
+  borrowRecords     BorrowRecord[]
+}
+
+// 13. BorrowRecords Table
+model BorrowRecord {
+  id         String    @id @default(uuid())
+  bookId     String
+  book       Book      @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  studentId  String
+  student    Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  
+  borrowedAt DateTime  @default(now())
+  dueDate    DateTime
+  returnedAt DateTime?
+  status     String    @default("BORROWED") // "BORROWED", "RETURNED", "OVERDUE"
+}
+
+// 14. Payments Table (Finance)
+model Payment {
+  id            String        @id @default(uuid())
+  studentId     String
+  student       Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  title         String        // e.g., "First Semester Tuition"
+  amount        Float
+  paidAmount    Float         @default(0)
+  dueDate       DateTime
+  paymentDate   DateTime?
+  status        PaymentStatus @default(UNPAID)
+  receiptNumber String?       @unique
+}
+
+// 15. Announcements Table
+model Announcement {
+  id          String               @id @default(uuid())
+  title       String
+  content     String
+  category    AnnouncementCategory @default(GENERAL)
+  audience    Role                 @default(STUDENT) // Target audience role
+  createdAt   DateTime             @default(now())
+  
+  createdById String
+  createdBy   User                 @relation("PublishedAnnouncements", fields: [createdById], references: [id], onDelete: Cascade)
+}
+
+// 16. Timetables Table
+model Timetable {
+  id          String   @id @default(uuid())
+  classId     String
+  class       Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
+  subjectId   String
+  subject     Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  teacherId   String
+  teacher     Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  
+  dayOfWeek   Int      // 1 = Monday, 2 = Tuesday, etc.
+  startTime   String   // e.g., "08:30"
+  endTime     String   // e.g., "09:15"
+  roomNumber  String   // e.g., "B-102"
+  
+  @@unique([classId, dayOfWeek, startTime])
+  @@unique([teacherId, dayOfWeek, startTime])
+}

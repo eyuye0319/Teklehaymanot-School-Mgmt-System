@@ -1,0 +1,6 @@
+{
+  "name": "Teklehaymanot Secondary School Management System",
+  "description": "A comprehensive full-stack platform for administrators, teachers, students, and parents of Teklehaymanot Secondary School.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
