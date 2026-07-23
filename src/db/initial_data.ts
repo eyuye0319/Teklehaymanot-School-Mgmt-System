@@ -23,7 +23,8 @@ export const initialUsers: User[] = [
     name: 'Teacher User',
     role: 'TEACHER',
     createdAt: '2026-02-01T08:00:00Z'
-  }
+  },
+  
   // Teachers
 { id: 'u-tch-1', email: 'teacher1@example.com', name: 'Teacher One', role: 'TEACHER', createdAt: '2026-02-01T08:00:00Z' },
 { id: 'u-tch-2', email: 'teacher2@example.com', name: 'Teacher Two', role: 'TEACHER', createdAt: '2026-02-01T08:30:00Z' },
