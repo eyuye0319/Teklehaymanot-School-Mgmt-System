@@ -20,7 +20,7 @@ import {
 } from "./src/types";
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 const DB_PATH = path.join(process.cwd(), "src", "db", "simulated_db.json");
 
 app.use(express.json());
