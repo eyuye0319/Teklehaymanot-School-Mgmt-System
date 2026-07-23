@@ -9,29 +9,39 @@ import {
 
 export const initialUsers: User[] = [
   // Super Admin
-  { id: 'u-admin-1', email: 'admin@teklehaymanot.edu.et', name: 'Abebe Kebede', role: 'SUPER_ADMIN', createdAt: '2026-01-10T08:00:00Z' },
-  // School Admins
-  { id: 'u-sadmin-1', email: 'almaz.b@teklehaymanot.edu.et', name: 'Almaz Belay', role: 'SCHOOL_ADMIN', createdAt: '2026-01-12T09:00:00Z' },
-  { id: 'u-sadmin-2', email: 'solomon.t@teklehaymanot.edu.et', name: 'Solomon Tekle', role: 'SCHOOL_ADMIN', createdAt: '2026-01-15T10:00:00Z' },
-  
+  {
+  id: 'u-admin-1',
+    email: 'admin@example.com',
+    name: 'Admin User',
+    role: 'SUPER_ADMIN',
+    createdAt: '2026-01-10T08:00:00Z'
+  },
+
+  {
+    id: 'u-teacher-1',
+    email: 'teacher1@example.com',
+    name: 'Teacher User',
+    role: 'TEACHER',
+    createdAt: '2026-02-01T08:00:00Z'
+  }
   // Teachers
-  { id: 'u-tch-1', email: 'kassa.g@teklehaymanot.edu.et', name: 'Dr. Kassa Gebre', role: 'TEACHER', createdAt: '2026-02-01T08:00:00Z' },
-  { id: 'u-tch-2', email: 'marta.h@teklehaymanot.edu.et', name: 'Marta Hailu', role: 'TEACHER', createdAt: '2026-02-01T08:30:00Z' },
-  { id: 'u-tch-3', email: 'yohannes.a@teklehaymanot.edu.et', name: 'Yohannes Assefa', role: 'TEACHER', createdAt: '2026-02-02T09:00:00Z' },
-  { id: 'u-tch-4', email: 'tigist.m@teklehaymanot.edu.et', name: 'Tigist Mengistu', role: 'TEACHER', createdAt: '2026-02-02T09:30:00Z' },
-  { id: 'u-tch-5', email: 'dawit.g@teklehaymanot.edu.et', name: 'Dawit Girma', role: 'TEACHER', createdAt: '2026-02-03T10:00:00Z' },
+{ id: 'u-tch-1', email: 'teacher1@example.com', name: 'Teacher One', role: 'TEACHER', createdAt: '2026-02-01T08:00:00Z' },
+{ id: 'u-tch-2', email: 'teacher2@example.com', name: 'Teacher Two', role: 'TEACHER', createdAt: '2026-02-01T08:30:00Z' },
+{ id: 'u-tch-3', email: 'teacher3@example.com', name: 'Teacher Three', role: 'TEACHER', createdAt: '2026-02-02T09:00:00Z' },
+{ id: 'u-tch-4', email: 'teacher4@example.com', name: 'Teacher Four', role: 'TEACHER', createdAt: '2026-02-02T09:30:00Z' },
+{ id: 'u-tch-5', email: 'teacher5@example.com', name: 'Teacher Five', role: 'TEACHER', createdAt: '2026-02-03T10:00:00Z' },
 
-  // Parents
-  { id: 'u-prnt-1', email: 'tadesse.w@gmail.com', name: 'Tadesse Wolde', role: 'PARENT', createdAt: '2026-03-01T08:00:00Z' },
-  { id: 'u-prnt-2', email: 'aster.k@gmail.com', name: 'Aster Kassahun', role: 'PARENT', createdAt: '2026-03-02T08:00:00Z' },
-  { id: 'u-prnt-3', email: 'haile.g@gmail.com', name: 'Haile Selassie', role: 'PARENT', createdAt: '2026-03-03T08:00:00Z' },
+// Parents
+{ id: 'u-prnt-1', email: 'parent1@example.com', name: 'Parent One', role: 'PARENT', createdAt: '2026-03-01T08:00:00Z' },
+{ id: 'u-prnt-2', email: 'parent2@example.com', name: 'Parent Two', role: 'PARENT', createdAt: '2026-03-02T08:00:00Z' },
+{ id: 'u-prnt-3', email: 'parent3@example.com', name: 'Parent Three', role: 'PARENT', createdAt: '2026-03-03T08:00:00Z' },
 
-  // Students
-  { id: 'u-std-1', email: 'bereket.t@teklehaymanot.edu.et', name: 'Bereket Tadesse', role: 'STUDENT', createdAt: '2026-03-10T08:00:00Z' },
-  { id: 'u-std-2', email: 'selam.a@teklehaymanot.edu.et', name: 'Selam Aster', role: 'STUDENT', createdAt: '2026-03-11T08:00:00Z' },
-  { id: 'u-std-3', email: 'kalkidan.h@teklehaymanot.edu.et', name: 'Kalkidan Haile', role: 'STUDENT', createdAt: '2026-03-12T08:00:00Z' },
-  { id: 'u-std-4', email: 'yonas.t@teklehaymanot.edu.et', name: 'Yonas Tadesse', role: 'STUDENT', createdAt: '2026-03-10T08:30:00Z' },
-  { id: 'u-std-5', email: 'meron.a@teklehaymanot.edu.et', name: 'Meron Aster', role: 'STUDENT', createdAt: '2026-03-11T08:30:00Z' }
+// Students
+{ id: 'u-std-1', email: 'student1@example.com', name: 'Student One', role: 'STUDENT', createdAt: '2026-03-10T08:00:00Z' },
+{ id: 'u-std-2', email: 'student2@example.com', name: 'Student Two', role: 'STUDENT', createdAt: '2026-03-11T08:00:00Z' },
+{ id: 'u-std-3', email: 'student3@example.com', name: 'Student Three', role: 'STUDENT', createdAt: '2026-03-12T08:00:00Z' },
+{ id: 'u-std-4', email: 'student4@example.com', name: 'Student Four', role: 'STUDENT', createdAt: '2026-03-10T08:30:00Z' },
+{ id: 'u-std-5', email: 'student5@example.com', name: 'Student Five', role: 'STUDENT', createdAt: '2026-03-11T08:30:00Z' }
 ];
 
 export const initialTeachers: Teacher[] = [
