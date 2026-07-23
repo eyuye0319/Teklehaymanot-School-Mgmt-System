@@ -2,112 +2,112 @@
   "users": [
     {
       "id": "u-admin-1",
-      "email": "admin@teklehaymanot.edu.et",
+      "email": "admin@example.com",
       "name": "Abebe Kebede",
       "role": "SUPER_ADMIN",
       "createdAt": "2026-01-10T08:00:00Z"
     },
     {
       "id": "u-sadmin-1",
-      "email": "almaz.b@teklehaymanot.edu.et",
+      "email": "schooladmin1@example.com",
       "name": "Almaz Belay",
       "role": "SCHOOL_ADMIN",
       "createdAt": "2026-01-12T09:00:00Z"
     },
     {
       "id": "u-sadmin-2",
-      "email": "solomon.t@teklehaymanot.edu.et",
+      "email": "schooladimn2@example.com",
       "name": "Solomon Tekle",
       "role": "SCHOOL_ADMIN",
       "createdAt": "2026-01-15T10:00:00Z"
     },
     {
       "id": "u-tch-1",
-      "email": "kassa.g@teklehaymanot.edu.et",
+      "email": "teacher2@example.com",
       "name": "Dr. Kassa Gebre",
       "role": "TEACHER",
       "createdAt": "2026-02-01T08:00:00Z"
     },
     {
       "id": "u-tch-2",
-      "email": "marta.h@teklehaymanot.edu.et",
+      "email": "teacher3@example.com",
       "name": "Marta Hailu",
       "role": "TEACHER",
       "createdAt": "2026-02-01T08:30:00Z"
     },
     {
       "id": "u-tch-3",
-      "email": "yohannes.a@teklehaymanot.edu.et",
+      "email": "teacher4@example.com",
       "name": "Yohannes Assefa",
       "role": "TEACHER",
       "createdAt": "2026-02-02T09:00:00Z"
     },
     {
       "id": "u-tch-4",
-      "email": "tigist.m@teklehaymanot.edu.et",
+      "email": "teacher5@example.com",
       "name": "Tigist Mengistu",
       "role": "TEACHER",
       "createdAt": "2026-02-02T09:30:00Z"
     },
     {
       "id": "u-tch-5",
-      "email": "dawit.g@teklehaymanot.edu.et",
+      "email": "teacher6@example.com",
       "name": "Dawit Girma",
       "role": "TEACHER",
       "createdAt": "2026-02-03T10:00:00Z"
     },
     {
       "id": "u-prnt-1",
-      "email": "tadesse.w@gmail.com",
+      "email": "parent1@example.com",
       "name": "Tadesse Wolde",
       "role": "PARENT",
       "createdAt": "2026-03-01T08:00:00Z"
     },
     {
       "id": "u-prnt-2",
-      "email": "aster.k@gmail.com",
+      "email": "parent2@example.com",
       "name": "Aster Kassahun",
       "role": "PARENT",
       "createdAt": "2026-03-02T08:00:00Z"
     },
     {
       "id": "u-prnt-3",
-      "email": "haile.g@gmail.com",
+      "email": "parent3@example.com",
       "name": "Haile Selassie",
       "role": "PARENT",
       "createdAt": "2026-03-03T08:00:00Z"
     },
     {
       "id": "u-std-1",
-      "email": "bereket.t@teklehaymanot.edu.et",
+      "email": "student1@example.com",
       "name": "Bereket Tadesse",
       "role": "STUDENT",
       "createdAt": "2026-03-10T08:00:00Z"
     },
     {
       "id": "u-std-2",
-      "email": "selam.a@teklehaymanot.edu.et",
+      "email": "student2@example.com",
       "name": "Selam Aster",
       "role": "STUDENT",
       "createdAt": "2026-03-11T08:00:00Z"
     },
     {
       "id": "u-std-3",
-      "email": "kalkidan.h@teklehaymanot.edu.et",
+      "email": "student3@example.com",
       "name": "Kalkidan Haile",
       "role": "STUDENT",
       "createdAt": "2026-03-12T08:00:00Z"
     },
     {
       "id": "u-std-4",
-      "email": "yonas.t@teklehaymanot.edu.et",
+      "email": "student4@example.com",
       "name": "Yonas Tadesse",
       "role": "STUDENT",
       "createdAt": "2026-03-10T08:30:00Z"
     },
     {
       "id": "u-std-5",
-      "email": "meron.a@teklehaymanot.edu.et",
+      "email": "student5@example.com",
       "name": "Meron Aster",
       "role": "STUDENT",
       "createdAt": "2026-03-11T08:30:00Z"

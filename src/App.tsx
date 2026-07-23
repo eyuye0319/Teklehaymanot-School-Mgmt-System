@@ -210,23 +210,23 @@ export default function App() {
     setActivePanel('dashboard');
 
     let name = 'Abebe Kebede';
-    let email = 'admin@teklehaymanot.edu.et';
+    let email = "admin@example.com";
 
     if (role === 'SUPER_ADMIN') {
       name = 'Abebe Kebede';
-      email = 'admin@teklehaymanot.edu.et';
+      email = 'admin@example.com';
     } else if (role === 'SCHOOL_ADMIN') {
       name = 'Almaz Belay';
-      email = 'almaz.b@teklehaymanot.edu.et';
+      email = 'schooladmin1@example.com';
     } else if (role === 'TEACHER') {
       name = 'Dr. Kassa Gebre';
-      email = 'kassa.g@teklehaymanot.edu.et';
+      email = 'teacher1@example.com';
     } else if (role === 'STUDENT') {
       name = 'Bereket Tadesse';
-      email = 'bereket.t@teklehaymanot.edu.et';
+      email = 'student1@example.com';
     } else if (role === 'PARENT') {
       name = 'Tadesse Wolde';
-      email = 'tadesse.w@gmail.com';
+      email = 'parent1@example.com';
     }
 
     setCurrentUserName(name);
