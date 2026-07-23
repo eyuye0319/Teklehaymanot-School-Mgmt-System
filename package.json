@@ -1,11 +1,11 @@
 {
-  "name": "react-example",
+  "name": "teklehaymanot-school-management-system",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
-   "build": "vite build",
+    "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit"
