@@ -133,7 +133,7 @@ export default function Login({ onLoginSuccess, onNavigateToSignup }: LoginProps
           <div className="relative z-10 text-[11px] text-green-200/60 font-mono flex items-center gap-2">
             <span>Addis Ababa, Ethiopia</span>
             <span>•</span>
-            <span>Est. 1994</span>
+            <span>Est. 2026</span>
           </div>
         </div>
 
@@ -188,7 +188,7 @@ export default function Login({ onLoginSuccess, onNavigateToSignup }: LoginProps
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="email@teklehaymanot.edu.et"
+                    placeholder="admin@example.com"
                     className="w-full bg-slate-50 hover:bg-slate-100/50 focus:bg-white border border-slate-200 focus:border-brand-green-600 focus:ring-1 focus:ring-brand-green-600 rounded-xl py-3.5 pl-11 pr-4 text-xs font-medium transition-all outline-none text-slate-900 shadow-xs"
                     id="login-email-input"
                   />
