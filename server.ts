@@ -2,8 +2,9 @@
 // Full-Stack Express Server with simulated persistent database for TSSMS
 
 import express from "express";
-import path from "path";
 import fs from "fs";
+import path from "path";
+import cors from "cors";
 import { createServer as createViteServer } from "vite";
 import { 
   initialUsers, initialTeachers, initialParents, initialClasses, 
@@ -12,6 +13,7 @@ import {
   initialBorrowRecords, initialPayments, initialAnnouncements, initialTimetable, 
   initialStats 
 } from "./src/db/initial_data";
+
 
 import { 
   User, Student, Teacher, Parent, Class, Subject, Attendance, 
@@ -977,9 +979,13 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Server running on http://localhost:${PORT}`);
-  });
+ app.listen(PORT, "0.0.0.0", () => {
+   console.log(`Server running on http://localhost:${PORT}`);
+ });
 }
 
-startServer();
+if (process.env.NODE_ENV !== "production") {
+  startServer();
+}
+
+export default app;
