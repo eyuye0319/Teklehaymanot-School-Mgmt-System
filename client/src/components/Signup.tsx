@@ -6,6 +6,7 @@ import {
   Sparkles, GraduationCap, Users, UserSquare2, School, Landmark, Phone, BookOpen
 } from 'lucide-react';
 import { User as UserType, Class, UserRole } from '../../../shared/types';
+import { DEPARTMENTS } from '../departments';
 
 interface SignupProps {
   onSignupSuccess: (user: UserType, token: string) => void;
@@ -23,14 +24,12 @@ export default function Signup({ onSignupSuccess, onNavigateToLogin, classes }: 
   const [success, setSuccess] = useState<string | null>(null);
 
   // Role-specific states
-  const [specialization, setSpecialization] = useState('General Sciences');
-  const [bio, setBio] = useState('');
+  const [specialization, setSpecialization] = useState('');
   const [dateOfBirth, setDateOfBirth] = useState('2010-01-01');
   const [gender, setGender] = useState('Male');
   const [address, setAddress] = useState('');
   const [classId, setClassId] = useState('');
   const [phone, setPhone] = useState('');
-  const [occupation, setOccupation] = useState('');
 
   const handleRoleChange = (selectedRole: UserRole) => {
     setRole(selectedRole);
@@ -41,6 +40,10 @@ export default function Signup({ onSignupSuccess, onNavigateToLogin, classes }: 
     e.preventDefault();
     if (!name || !email || !password || !role) {
       setError('Please fill in all core fields (Name, Email, Password, Role).');
+      return;
+    }
+    if (role === 'TEACHER' && !specialization) {
+      setError('Please choose your department.');
       return;
     }
 
@@ -56,11 +59,9 @@ export default function Signup({ onSignupSuccess, onNavigateToLogin, classes }: 
       extraDetails.classId = classId || null;
     } else if (role === 'TEACHER') {
       extraDetails.specialization = specialization;
-      extraDetails.bio = bio;
       extraDetails.workload = 12; // default
     } else if (role === 'PARENT') {
       extraDetails.phone = phone;
-      extraDetails.occupation = occupation;
       extraDetails.address = address;
     }
 
@@ -232,6 +233,7 @@ export default function Signup({ onSignupSuccess, onNavigateToLogin, classes }: 
                     <input 
                       type="text"
                       required
+                      autoComplete="name"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Abebe Kebede"
@@ -241,15 +243,16 @@ export default function Signup({ onSignupSuccess, onNavigateToLogin, classes }: 
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1.5">School Email Address</label>
+                  <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1.5">{role === 'PARENT' ? 'Email Address' : 'School Email'}</label>
                   <div className="relative">
                     <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                     <input 
                       type="email"
                       required
+                      autoComplete="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="email@teklehaymanot.edu.et"
+                      placeholder={role === 'PARENT' ? 'yourname@gmail.com' : 'name@teklehaymanot.edu.et'}
                       className="w-full bg-slate-50 hover:bg-slate-100/50 focus:bg-white border border-slate-200 focus:border-brand-green-600 focus:ring-1 focus:ring-brand-green-600 rounded-xl py-3 pl-10 pr-4 text-xs font-medium transition-all outline-none text-slate-900"
                     />
                   </div>
@@ -262,6 +265,7 @@ export default function Signup({ onSignupSuccess, onNavigateToLogin, classes }: 
                   <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                   <input 
                     type="password"
+                    autoComplete="new-password"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -333,24 +337,17 @@ export default function Signup({ onSignupSuccess, onNavigateToLogin, classes }: 
                 {role === 'TEACHER' && (
                   <div className="space-y-4">
                     <div>
-                      <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Faculty Specialization / Departments</label>
-                      <input 
-                        type="text"
+                      <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Department</label>
+                      <select
+                        required
                         value={specialization}
                         onChange={(e) => setSpecialization(e.target.value)}
-                        placeholder="e.g. Mathematics, Advanced Physics"
-                        className="w-full bg-white border border-slate-200 focus:border-brand-green-600 focus:ring-1 focus:ring-brand-green-600 rounded-xl p-2.5 text-xs font-medium text-slate-900"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Brief Faculty Bio</label>
-                      <textarea 
-                        value={bio}
-                        onChange={(e) => setBio(e.target.value)}
-                        placeholder="Detail your background and teaching pedagogy..."
-                        rows={2}
-                        className="w-full bg-white border border-slate-200 focus:border-brand-green-600 focus:ring-1 focus:ring-brand-green-600 rounded-xl p-2.5 text-xs font-medium text-slate-900"
-                      />
+                        className="w-full bg-white border border-slate-200 focus:border-brand-green-600 focus:ring-1 focus:ring-brand-green-600 rounded-xl p-2.5 text-xs font-medium text-slate-900 cursor-pointer"
+                        id="signup-department"
+                      >
+                        <option value="" disabled>Choose your department</option>
+                        {DEPARTMENTS.map(d => <option key={d} value={d}>{d}</option>)}
+                      </select>
                     </div>
                   </div>
                 )}
@@ -363,7 +360,8 @@ export default function Signup({ onSignupSuccess, onNavigateToLogin, classes }: 
                         <div className="relative">
                           <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                           <input 
-                            type="text"
+                            type="tel"
+                            autoComplete="tel"
                             value={phone}
                             onChange={(e) => setPhone(e.target.value)}
                             placeholder="+251 91 122 3344"
@@ -372,25 +370,16 @@ export default function Signup({ onSignupSuccess, onNavigateToLogin, classes }: 
                         </div>
                       </div>
                       <div>
-                        <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Occupation / Profession</label>
+                        <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Home Address</label>
                         <input 
                           type="text"
-                          value={occupation}
-                          onChange={(e) => setOccupation(e.target.value)}
-                          placeholder="e.g. Civil Servant, Merchant"
+                          autoComplete="street-address"
+                          value={address}
+                          onChange={(e) => setAddress(e.target.value)}
+                          placeholder="e.g. Kirkos Subcity, Addis Ababa"
                           className="w-full bg-white border border-slate-200 focus:border-brand-green-600 focus:ring-1 focus:ring-brand-green-600 rounded-xl p-2.5 text-xs font-medium text-slate-900"
                         />
                       </div>
-                    </div>
-                    <div>
-                      <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Physical Residential Address</label>
-                      <input 
-                        type="text"
-                        value={address}
-                        onChange={(e) => setAddress(e.target.value)}
-                        placeholder="e.g. Kirkos Subcity, Addis Ababa"
-                        className="w-full bg-white border border-slate-200 focus:border-brand-green-600 focus:ring-1 focus:ring-brand-green-600 rounded-xl p-2.5 text-xs font-medium text-slate-900"
-                      />
                     </div>
                   </div>
                 )}
