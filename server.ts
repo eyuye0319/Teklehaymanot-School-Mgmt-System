@@ -5,7 +5,8 @@ import express from "express";
 import fs from "fs";
 import path from "path";
 import cors from "cors";
-import { 
+import crypto from "crypto";
+import {
   initialUsers, initialTeachers, initialParents, initialClasses, 
   initialStudents, initialSubjects, initialAttendance, initialExams, 
   initialResults, initialAssignments, initialSubmissions, initialBooks, 
@@ -25,6 +26,51 @@ const PORT = process.env.PORT || 3000;
 const DB_PATH = path.join(process.cwd(), "src", "db", "simulated_db.json");
 
 app.use(express.json());
+
+// --- Password handling ---
+// Seeded demo accounts have no stored password; they sign in with the
+// password for their role, as listed on the login page.
+const DEMO_PASSWORDS: Record<string, string> = {
+  SUPER_ADMIN: "admin123",
+  SCHOOL_ADMIN: "admin123",
+  TEACHER: "teacher123",
+  STUDENT: "student123",
+  PARENT: "parent123",
+};
+
+function hashPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const hash = crypto.scryptSync(password, salt, 64).toString("hex");
+  return `scrypt:${salt}:${hash}`;
+}
+
+function safeEqual(a: string, b: string): boolean {
+  const ba = Buffer.from(a);
+  const bb = Buffer.from(b);
+  return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
+}
+
+function verifyPassword(user: User, password: string): boolean {
+  const stored = (user as any).password as string | undefined;
+  if (!stored) {
+    const demo = DEMO_PASSWORDS[user.role];
+    return demo !== undefined && safeEqual(password, demo);
+  }
+  if (stored.startsWith("scrypt:")) {
+    const [, salt, hash] = stored.split(":");
+    const candidate = crypto.scryptSync(password, salt, 64).toString("hex");
+    return safeEqual(candidate, hash);
+  }
+  // Legacy record saved before hashing was added
+  return safeEqual(password, stored);
+}
+
+// Never send stored password data to the client
+function publicUser<T extends User | undefined | null>(user: T): T {
+  if (!user) return user;
+  const { password, ...rest } = user as any;
+  return rest as T;
+}
 
 // Ensure Database directory exists
 const dbDir = path.dirname(DB_PATH);
@@ -113,16 +159,13 @@ app.post("/api/auth/login", (req, res) => {
     return;
   }
 
-  // If a password exists on the user record (created via signup), verify it
-  const savedPassword = (user as any).password;
-  if (savedPassword && savedPassword !== password) {
+  if (typeof password !== "string" || !verifyPassword(user, password)) {
     res.status(401).json({ error: "Invalid email or password" });
     return;
   }
 
-  // Demo passwords (anything matching role key works for convenience, but default is: admin123, teacher123, student123, parent123)
   res.json({
-    user,
+    user: publicUser(user),
     token: `demo-jwt-token-for-${user.id}-${user.role}`,
     message: "Successfully logged in via Role-Based Access Control"
   });
@@ -151,7 +194,7 @@ app.post("/api/auth/signup", (req, res) => {
     role,
     createdAt: new Date().toISOString()
   };
-  (newUser as any).password = password;
+  (newUser as any).password = hashPassword(String(password));
 
   db.users.push(newUser);
 
@@ -197,7 +240,7 @@ app.post("/api/auth/signup", (req, res) => {
   saveDB(db);
 
   res.status(201).json({
-    user: newUser,
+    user: publicUser(newUser),
     token: `demo-jwt-token-for-${newUser.id}-${newUser.role}`,
     message: "Registration successful"
   });
@@ -248,7 +291,7 @@ app.get("/api/students", (req, res) => {
     
     return {
       ...s,
-      user,
+      user: publicUser(user),
       className: cls ? cls.name : "Unassigned",
       parentName: parentUserObj ? parentUserObj.name : "No Parent Linked"
     };
@@ -351,7 +394,7 @@ app.get("/api/teachers", (req, res) => {
     const user = db.users.find(u => u.id === t.userId);
     return {
       ...t,
-      user
+      user: publicUser(user)
     };
   });
   res.json(enrichedTeachers);
