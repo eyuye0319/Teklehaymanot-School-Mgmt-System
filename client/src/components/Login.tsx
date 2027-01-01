@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { User } from '../../../shared/types';
 import { useLang, Lang } from '../i18n';
+import SchoolScene from './SchoolScene';
 
 interface LoginProps {
   onLoginSuccess: (user: User, token: string) => void;
@@ -40,52 +41,6 @@ export function LanguagePicker({ className = '' }: { className?: string }) {
       </select>
       <ChevronDown className="w-4 h-4 text-slate-600 absolute right-3 pointer-events-none" />
     </label>
-  );
-}
-
-// A drawn school building with trees, so the page needs no large photo
-function SchoolScene() {
-  const windows = [];
-  for (let floor = 0; floor < 3; floor++) {
-    for (let col = 0; col < 14; col++) {
-      windows.push(<rect key={`${floor}-${col}`} x={118 + col * 26} y={78 + floor * 34} width="15" height="20" rx="1.5" fill="#64748b" opacity="0.85" />);
-    }
-  }
-  return (
-    <svg viewBox="0 0 600 300" className="w-full h-auto block" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-      <defs>
-        <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fdf6e3" />
-          <stop offset="1" stopColor="#e9dcc0" />
-        </linearGradient>
-        <linearGradient id="lawn" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#4d9a3a" />
-          <stop offset="1" stopColor="#2f6f2a" />
-        </linearGradient>
-      </defs>
-      {/* building */}
-      <rect x="100" y="60" width="380" height="136" fill="url(#wall)" />
-      <rect x="96" y="54" width="388" height="10" fill="#d6c7a4" />
-      <rect x="100" y="104" width="380" height="4" fill="#d6c7a4" />
-      <rect x="100" y="138" width="380" height="4" fill="#d6c7a4" />
-      {windows}
-      <rect x="268" y="160" width="44" height="36" fill="#475569" />
-      <rect x="260" y="154" width="60" height="6" fill="#d6c7a4" />
-      {/* trees */}
-      {[
-        [40, 150, 46], [86, 172, 30], [520, 140, 52], [568, 168, 34], [190, 190, 22], [400, 192, 20],
-      ].map(([cx, cy, r], i) => (
-        <g key={i}>
-          <rect x={cx - 3} y={cy} width="6" height={230 - cy} fill="#5b3a1e" />
-          <circle cx={cx} cy={cy} r={r} fill="#2f7a34" />
-          <circle cx={cx - r * 0.35} cy={cy - r * 0.3} r={r * 0.6} fill="#3f9442" />
-        </g>
-      ))}
-      {/* lawn and the gold swoosh */}
-      <path d="M0 200 Q300 180 600 196 L600 300 L0 300 Z" fill="url(#lawn)" />
-      <path d="M0 214 Q260 236 600 178 L600 196 Q280 250 0 232 Z" fill="#f5c518" />
-      <path d="M0 232 Q280 250 600 196 L600 300 L0 300 Z" fill="#0f4d2c" />
-    </svg>
   );
 }
 
@@ -184,9 +139,9 @@ export default function Login({ onLoginSuccess, onNavigateToSignup }: LoginProps
             </div>
           </div>
 
-          <div className="relative z-10 mt-6 hidden lg:block">
+          <div className="relative z-10 -mt-4 hidden lg:block">
             <SchoolScene />
-            <p className="absolute bottom-4 left-8 md:left-12 right-8 flex items-center gap-4 text-sm italic text-white/95 drop-shadow">
+            <p className="absolute bottom-3 left-8 md:left-12 right-8 flex items-center gap-4 text-sm italic text-white/95 drop-shadow">
               {t('login.motto')}
               <span className="flex-1 h-px bg-white/50 max-w-[10rem]" />
             </p>
