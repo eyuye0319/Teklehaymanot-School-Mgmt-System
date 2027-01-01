@@ -209,28 +209,26 @@ export default function DocPanel() {
           <div className="space-y-6">
             <div className="border-l-4 border-brand-green-600 pl-4">
               <h3 className="text-lg font-display font-bold text-slate-800">3. Project Folder Layout</h3>
-              <p className="text-slate-500 text-xs mt-0.5">Production-ready, highly modularized file tree following enterprise software guidelines</p>
+              <p className="text-slate-500 text-xs mt-0.5">How the code is organised: the web app in client/, the API in server/</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Backend Structure */}
               <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
                 <h4 className="font-semibold text-slate-800 text-xs flex items-center gap-1.5 uppercase tracking-wider mb-3">
-                  📁 BACKEND NODE/EXPRESS (MVC)
+                  📁 BACKEND NODE/EXPRESS
                 </h4>
                 <div className="font-mono text-xs text-slate-600 space-y-1">
-                  <p>├── prisma/</p>
-                  <p>│   └── schema.prisma <span className="text-slate-400 font-sans">(Relational Postgres tables)</span></p>
-                  <p>├── src/db/</p>
-                  <p>│   └── demo_data.json <span className="text-slate-400 font-sans">(Optional sample school, SEED_DEMO_DATA=on)</span></p>
-                  <p>├── src/controllers/ <span className="text-slate-400 font-sans">(Route business controllers)</span></p>
-                  <p>│   ├── auth.controller.ts</p>
-                  <p>│   ├── student.controller.ts</p>
-                  <p>│   └── academic.controller.ts</p>
-                  <p>├── src/middleware/</p>
-                  <p>│   ├── auth.middleware.ts <span className="text-slate-400 font-sans">(JWT decoders)</span></p>
-                  <p>│   └── rbac.middleware.ts <span className="text-slate-400 font-sans">(Role permission checks)</span></p>
-                  <p>└── server.ts <span className="text-slate-400 font-sans">(Unified entry point & asset proxies)</span></p>
+                  <p>├── server/</p>
+                  <p>│   ├── app.ts <span className="text-slate-400 font-sans">(Mounts access checks and routers)</span></p>
+                  <p>│   ├── access.ts <span className="text-slate-400 font-sans">(Sessions, role permissions, ownership)</span></p>
+                  <p>│   ├── auth.ts <span className="text-slate-400 font-sans">(Passwords, tokens, sign-in limits)</span></p>
+                  <p>│   ├── storage.ts <span className="text-slate-400 font-sans">(Postgres rows, or a local file)</span></p>
+                  <p>│   ├── routes/ <span className="text-slate-400 font-sans">(auth, people, academics, services, admin)</span></p>
+                  <p>│   └── data/demo_data.json <span className="text-slate-400 font-sans">(Sample school, SEED_DEMO_DATA=on)</span></p>
+                  <p>├── shared/types.ts <span className="text-slate-400 font-sans">(Types used by client and server)</span></p>
+                  <p>├── api/index.ts <span className="text-slate-400 font-sans">(Vercel serverless entry)</span></p>
+                  <p>└── tests/api.test.mjs <span className="text-slate-400 font-sans">(End-to-end tests (npm test))</span></p>
                 </div>
               </div>
 
@@ -240,18 +238,15 @@ export default function DocPanel() {
                   📁 FRONTEND VITE/REACT & TYPESCRIPT
                 </h4>
                 <div className="font-mono text-xs text-slate-600 space-y-1">
-                  <p>├── src/</p>
-                  <p>│   ├── components/ <span className="text-slate-400 font-sans">(Extracted view widgets)</span></p>
-                  <p>│   │   ├── DocPanel.tsx <span className="text-slate-400 font-sans">(Architecture Hub)</span></p>
-                  <p>│   │   ├── Sidebar.tsx <span className="text-slate-400 font-sans">(Nav system)</span></p>
-                  <p>│   │   └── PerformanceCharts.tsx <span className="text-slate-400 font-sans">(SVG visualizers)</span></p>
-                  <p>│   ├── types.ts <span className="text-slate-400 font-sans">(Shared domain type definitions)</span></p>
-                  <p>│   ├── App.tsx <span className="text-slate-400 font-sans">(Main Layout & multi-role panel hub)</span></p>
-                  <p>│   ├── index.css <span className="text-slate-400 font-sans">(Tailwind entry & custom fonts)</span></p>
-                  <p>│   └── main.tsx <span className="text-slate-400 font-sans">(Render root node)</span></p>
-                  <p>├── index.html <span className="text-slate-400 font-sans">(Static index entry)</span></p>
-                  <p>├── package.json <span className="text-slate-400 font-sans">(Vite/TS/Node dependency manager)</span></p>
-                  <p>└── tsconfig.json <span className="text-slate-400 font-sans">(TypeScript build rules)</span></p>
+                  <p>├── client/</p>
+                  <p>│   ├── index.html <span className="text-slate-400 font-sans">(Page entry)</span></p>
+                  <p>│   ├── public/ <span className="text-slate-400 font-sans">(Favicon and static files)</span></p>
+                  <p>│   └── src/</p>
+                  <p>│       ├── main.tsx <span className="text-slate-400 font-sans">(Adds the session token to API calls)</span></p>
+                  <p>│       ├── App.tsx <span className="text-slate-400 font-sans">(Layout, navigation, data loading)</span></p>
+                  <p>│       ├── index.css <span className="text-slate-400 font-sans">(Tailwind theme)</span></p>
+                  <p>│       └── components/ <span className="text-slate-400 font-sans">(One file per screen)</span></p>
+                  <p>└── vite.config.ts <span className="text-slate-400 font-sans">(Builds client/ into dist/)</span></p>
                 </div>
               </div>
             </div>

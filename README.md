@@ -1,165 +1,216 @@
 # Teklehaymanot Secondary School Management System (TSSMS)
 
-![Teklehaymanot Secondary School](https://img.shields.io/badge/System-TSSMS%20v1.0-emerald?style=for-the-badge)
-![License](https://img.shields.io/badge/License-Proprietary-amber?style=for-the-badge)
-![Status](https://img.shields.io/badge/Build-Passing-brightgreen?style=for-the-badge)
+A web app for running Teklehaymanot Secondary School in Addis Ababa: student
+and staff records, classes and subjects, attendance, exams and grades,
+homework, library loans, fees, announcements and timetables. Five roles
+(Super Admin, School Admin, Teacher, Student, Parent) each see only what
+they need.
 
-A comprehensive, full-stack enterprise education management platform designed for **Teklehaymanot Secondary School** in Addis Ababa, Ethiopia. TSSMS streamlines school administration, academic record-keeping, student assessment, attendance tracking, financial fee collection, library inventory, and home-school communication across five distinct operational roles.
-
----
-
-## 📋 Table of Contents
-1. [System Overview](#-system-overview)
-2. [Key Roles & Access Control](#-key-roles--access-control)
-3. [Core Operational Modules](#-core-operational-modules)
-4. [Technology Stack](#-technology-stack)
-5. [REST API Reference](#-rest-api-reference)
-6. [Project Structure](#-project-structure)
-7. [Installation & Getting Started](#-installation--getting-started)
-8. [How to Download / Export Project ZIP](#-how-to-download--export-project-zip)
+Live site: https://teklehaymanot-school-mgmt-system.vercel.app
 
 ---
 
-## 🏫 System Overview
+## Contents
 
-TSSMS provides a unified digital infrastructure for Teklehaymanot Secondary School. Built with a client-server architecture, it handles real-time RESTful persistence, interactive role-specific dashboards, and data visualization for administrative leaders, teaching staff, students, and parents.
-
-### Core Highlights
-* **Role-Based Security & Auth:** Dynamic login, registration, and role switching supporting Super Admin, Registrar/School Admin, Teacher, Student, and Parent accounts.
-* **Interactive Data Visualization:** Real-time metrics powered by Recharts, showing grade distributions, tuition collection rates, and daily attendance percentages.
-* **In-App Interactive Documentation Panel:** Built-in floating documentation drawer (`DocPanel.tsx`) providing user guides, role permissions matrix, keyboard shortcuts, and REST API documentation directly within the app.
-* **Ethiopian Academic Context:** Built specifically to mirror local Ethiopian secondary school streams, grade structures (Grades 9–12), fee structures in ETB, and academic schedules.
+1. [Roles and access](#roles-and-access)
+2. [Project structure](#project-structure)
+3. [Running it locally](#running-it-locally)
+4. [Deploying on Vercel](#deploying-on-vercel)
+5. [Settings (environment variables)](#settings-environment-variables)
+6. [Tests](#tests)
+7. [How the server works](#how-the-server-works)
+8. [API reference](#api-reference)
+9. [Backups](#backups)
+10. [Before the school goes live](#before-the-school-goes-live)
 
 ---
 
-## 👥 Key Roles & Access Control
+## Roles and access
 
-| Role | Access Scope | Primary Capabilities |
+Every API request needs a signed-in session. The server enforces these
+rules; the web app only hides buttons to match.
+
+| Role | Can see | Can change |
 | :--- | :--- | :--- |
-| **Super Admin** | Full System Operations | Global statistics, system logs, user management, audit trails, database backup/restore triggers. |
-| **School Admin / Registrar** | Administrative Operations | Student enrollments, class assignment, fee invoice management, library catalogue, school-wide announcements. |
-| **Teacher / Faculty** | Classroom Management | Attendance logging, assignment posting, exam mark entry, grade submission, student conduct reports. |
-| **Student** | Personal Portal | Personal gradebook, assignment submissions, daily schedule/timetable, library book reservation, announcements. |
-| **Parent / Guardian** | Linked Child View | Real-time monitoring of child's attendance records, fee payment status, academic performance, and direct teacher notifications. |
+| **Super Admin** | Everything | Everything, including creating admin accounts, resetting any password and downloading backups |
+| **School Admin** | Everything | Students, teachers, classes, subjects, books, fees, announcements, timetables; reset passwords of non-admins |
+| **Teacher** | All students and academic records (no fees) | Attendance, exams, results, assignments, grading |
+| **Student** | Only their own records | Submit their own homework, borrow and return their own books |
+| **Parent** | Only their own children's records | Pay their own children's fees |
+
+- Anyone can sign up as a student, parent or teacher. Only a signed-in Super
+  Admin can create admin accounts.
+- The owner's Super Admin account comes from the `ADMIN_EMAIL` and
+  `ADMIN_PASSWORD` settings.
+- After 5 wrong passwords for one account from one network, or 20 from one
+  network, sign-in is blocked for 15 minutes.
 
 ---
 
-## 📦 Core Operational Modules
-
-1. **Dashboard & Analytics (`AdminDashboard.tsx`)**
-   * Overview cards displaying total enrollment, active faculty, overall attendance rate, and pending fee balances.
-   * Visual charts tracking monthly attendance trends, grade averages, and financial collections.
-
-2. **Student Management (`StudentModule.tsx`)**
-   * Searchable directory of enrolled students with filtering by Grade level and Section.
-   * Modal forms to register new students, update homeroom assignments, and view detailed profiles.
-
-3. **Teacher & Faculty Management (`TeacherModule.tsx`)**
-   * Departmental grouping (Mathematics, Natural Sciences, Social Sciences, Languages).
-   * Weekly teaching workload tracking and subject assignment.
-
-4. **Academic Classes & Streams (`AcademicModule.tsx`)**
-   * Management of homeroom sections (e.g., Grade 9A, 10B, 11 Natural Science, 12 Social Science).
-
-5. **Attendance Tracking (`AttendanceModule.tsx`)**
-   * Date-wise daily attendance recorder (Present, Absent, Late, Excused).
-   * Automated percentage calculation per student and per class.
-
-6. **Assignments & Homework (`AssignmentsModule.tsx`)**
-   * Teacher submission workflow for homework and projects with due dates and attached files.
-   * Student submission status tracker.
-
-7. **Exams & Grading (`ExamsGradesModule.tsx`)**
-   * Assessment entry (Midterm, Final Exam, Quiz, Assignment weights).
-   * Automated GPA and letter grade computation (A, B, C, D, F).
-
-8. **Finance & Tuition (`FinanceModule.tsx`)**
-   * Tuition invoice generation in Ethiopian Birr (ETB).
-   * Payment logging (Cash, Telebirr, CBE Birr, Bank Transfer) and receipt generation.
-
-9. **Library Management (`LibraryModule.tsx`)**
-   * Catalogue search for curriculum textbooks and reference literature.
-   * Book check-out, return logging, and overdue tracking.
-
-10. **Announcements (`AnnouncementsModule.tsx`)**
-    * School-wide and role-targeted notice board.
-
-11. **Timetable & Schedule (`TimetableModule.tsx`)**
-    * Period-by-period daily schedule viewer for classes and teachers.
-
----
-
-## 🛠️ Technology Stack
-
-* **Frontend:**
-  * React 19 + TypeScript
-  * Vite & Tailwind CSS v4
-  * Motion (`motion/react`) for smooth panel transitions
-  * Recharts for data analytics charts
-  * Lucide React for consistent icons
-* **Backend:**
-  * Node.js + Express REST API (`server.ts`)
-  * `tsx` for TypeScript execution in development
-  * `esbuild` for production CommonJS bundling
-  * Simulated database engine (`src/db/simulated_db.json`) with auto-seeding (`initial_data.ts`)
-
----
-
-## 🔌 REST API Reference
-
-### Authentication
-* `POST /api/auth/login` - Authenticate user credentials and return JWT demo token.
-* `POST /api/auth/signup` - Register a new user with role-specific profile data (Student, Teacher, Parent).
-
-### Core Resources
-* `GET /api/stats` - Fetch aggregate school overview metrics.
-* `GET /api/students` | `POST /api/students` - Student records management.
-* `GET /api/teachers` | `POST /api/teachers` - Faculty management.
-* `GET /api/parents` | `POST /api/parents` - Parent/guardian contact linkage.
-* `GET /api/classes` | `POST /api/classes` - Academic streams and homerooms.
-* `GET /api/attendance` | `POST /api/attendance` - Daily attendance logs.
-* `GET /api/assignments` | `POST /api/assignments` - Homework assignments.
-* `GET /api/grades` | `POST /api/grades` - Academic marks and assessments.
-* `GET /api/finance` | `POST /api/finance/pay` - Tuition invoices and payment processing.
-* `GET /api/library` | `POST /api/library/checkout` - Book borrowing ledger.
-* `GET /api/announcements` - School notifications.
-* `GET /api/timetables` - Schedule data.
-
----
-
-## 📁 Project Structure
+## Project structure
 
 ```text
-├── server.ts                   # Express server entry point & REST API routes
-├── package.json                # Project dependencies and npm scripts
-├── index.html                  # HTML entry point
-├── vite.config.ts              # Vite configuration
-├── metadata.json               # Platform metadata & permissions
-├── src/
-│   ├── main.tsx                # React root mount point
-│   ├── App.tsx                 # Main application controller & router
-│   ├── index.css               # Tailwind CSS v4 configuration
-│   ├── types.ts                # Shared TypeScript interfaces & types
-│   ├── db/
-│   │   ├── initial_data.ts     # Initial seed dataset for school records
-│   │   └── simulated_db.json   # Persistent local JSON data store
-│   └── components/
-│       ├── Login.tsx           # Portal login component with demo quick-fills
-│       ├── Signup.tsx          # Dynamic role-based registration form
-│       ├── AdminDashboard.tsx  # Central analytics and metrics overview
-│       ├── StudentModule.tsx   # Student directory & management
-│       ├── TeacherModule.tsx   # Faculty directory & workloads
-│       ├── AcademicModule.tsx  # Classes & academic streams
-│       ├── AttendanceModule.tsx# Daily attendance recorder
-│       ├── AssignmentsModule.tsx# Homework & submissions
-│       ├── ExamsGradesModule.tsx# Assessment & gradebook
-│       ├── FinanceModule.tsx   # Tuition fees & payment collection
-│       ├── LibraryModule.tsx   # Library catalogue & checkout
-│       ├── AnnouncementsModule.tsx# Notice board
-│       ├── TimetableModule.tsx # Weekly schedules
-│       └── DocPanel.tsx        # Built-in documentation & user guide drawer
+├── client/                     # The web app (React + Vite)
+│   ├── index.html
+│   ├── public/                 # favicon and other static files
+│   └── src/
+│       ├── main.tsx            # Entry point; adds the session token to API calls
+│       ├── App.tsx             # Layout, navigation, data loading, save handlers
+│       ├── index.css           # Tailwind CSS v4 theme
+│       └── components/         # One component per screen (Login, StudentModule, ...)
+├── server/                     # The API (Express)
+│   ├── app.ts                  # Creates the app and mounts everything below
+│   ├── access.ts               # Runs before every route: loads data, checks session,
+│   │                           #   role permissions and record ownership
+│   ├── auth.ts                 # Passwords, session tokens, owner account, sign-in limits
+│   ├── storage.ts              # Postgres (or local file) data layer
+│   ├── routes/
+│   │   ├── auth.ts             # Login, signup, passwords
+│   │   ├── people.ts           # Students, teachers, parents, classes, subjects
+│   │   ├── academics.ts        # Attendance, exams, results, assignments, submissions
+│   │   ├── services.ts         # Dashboard, library, fees, announcements, timetable
+│   │   └── admin.ts            # Backup download
+│   └── data/demo_data.json     # Sample school, loaded only with SEED_DEMO_DATA=on
+├── shared/types.ts             # Data types used by both client and server
+├── api/index.ts                # Vercel serverless entry (exports server/app.ts)
+├── tests/                      # End-to-end API tests (npm test)
+├── prisma/schema.prisma        # Earlier relational design (not used by the app)
+├── vercel.json                 # Routes /api/* to the API, everything else to the web app
+└── vite.config.ts              # Builds client/ into dist/
+```
 
+**Stack:** React 19, TypeScript, Vite, Tailwind CSS v4, Recharts, Motion,
+Lucide icons; Node.js, Express, Postgres (`pg`).
 
+---
 
+## Running it locally
 
-*Teklehaymanot Secondary School Management System — Built for Educational Excellence.*
+Needs Node.js 20 or later.
+
+```bash
+npm install
+cp .env.example .env     # then fill in ADMIN_EMAIL and ADMIN_PASSWORD
+npm run dev              # http://localhost:3000
+```
+
+`npm run dev` serves the web app and the API together. Without
+`DATABASE_URL`, data is saved to `data/db.json`. That folder is git-ignored,
+so real records never end up in the repository.
+
+To try the app with sample students and teachers, set `SEED_DEMO_DATA=on`
+before the first start (or delete `data/db.json` and restart).
+
+Other commands:
+
+| Command | What it does |
+| :--- | :--- |
+| `npm run build` | Builds the web app into `dist/` |
+| `npm run lint` | Type-checks the whole project |
+| `npm test` | Runs the API tests |
+
+---
+
+## Deploying on Vercel
+
+The project deploys automatically when `main` is pushed. One-time setup in
+the Vercel dashboard:
+
+1. **Storage → Create Database → Neon** (Postgres, free plan) and connect it
+   to the project. This sets `DATABASE_URL`. Tables are created on first use.
+2. **Settings → Environment Variables:** add the settings below.
+3. **Deployments → ⋯ → Redeploy** after changing settings.
+
+Without a database, the live site works but forgets every change.
+
+---
+
+## Settings (environment variables)
+
+| Name | Needed | Purpose |
+| :--- | :--- | :--- |
+| `DATABASE_URL` | Yes, on Vercel | Postgres connection. Set by the Neon integration. |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Yes | The owner's Super Admin account. Changing `ADMIN_PASSWORD` resets that account's password. |
+| `ADMIN_NAME` | No | Display name for the owner account |
+| `AUTH_SECRET` | Recommended | Long random string for signing sessions. Without it a secret is generated and stored in the database. |
+| `DEMO_ACCOUNTS` | Set to `off` for real use | `on` allows the public demo logins (`admin123`, ...) and shows quick-fill buttons |
+| `SEED_DEMO_DATA` | No | `on` loads the sample school into an empty database |
+
+See [.env.example](.env.example) for a template.
+
+---
+
+## Tests
+
+```bash
+npm test
+```
+
+Starts real API servers, each with its own temporary data file, and runs
+about 60 checks: sign-in, role permissions, what each role can see, record
+ownership, every route, attendance, passwords, sign-in limits and backups.
+
+To also test Postgres with two servers sharing one database (simultaneous
+saves, shared sessions, cold starts):
+
+```bash
+TEST_DATABASE_URL=postgres://user@localhost:5432/tssms_test npm test
+```
+
+**That database is wiped.** Never point it at the school's database.
+
+---
+
+## How the server works
+
+- **Storage.** With `DATABASE_URL`, every record is one row in
+  `records(collection, id, data jsonb)`. Each request loads only the
+  collections its route needs; attendance, the largest, is loaded by class
+  and date. Saves write only the rows that changed, in one transaction, so
+  staff saving at the same time don't overwrite each other.
+- **Per-request data.** Route handlers use `db.students`, `db.books` and so
+  on as plain arrays. Each request gets its own copy (AsyncLocalStorage),
+  and touching a collection the route didn't declare raises an error, so
+  gaps show up in testing instead of as empty lists. The declarations live
+  in `COLLECTIONS_BY_AREA` in `server/access.ts`.
+- **Sessions.** Login returns an HMAC-signed token valid for 12 hours. The
+  web app sends it with every API call and signs out when it is refused.
+- **Honest saves.** If a save fails, the web app says the change was *not*
+  saved, instead of showing it anyway.
+
+---
+
+## API reference
+
+All routes need `Authorization: Bearer <token>` except login, signup and
+config.
+
+| Area | Routes |
+| :--- | :--- |
+| Sign-in | `POST /api/auth/login`, `POST /api/auth/signup`, `GET /api/auth/config`, `POST /api/auth/change-password`, `PUT /api/users/:id/password` (admin reset) |
+| People | `GET /api/parents`, `GET·POST /api/students`, `PUT·DELETE /api/students/:id`, `GET·POST /api/teachers`, `GET·POST /api/classes`, `GET·POST /api/subjects` |
+| Academics | `GET·POST /api/attendance` (GET takes `classId` and `date`), `GET·POST /api/exams`, `GET·POST /api/results`, `GET·POST /api/assignments`, `GET·POST /api/submissions`, `PUT /api/submissions/:id/grade` |
+| Services | `GET /api/stats`, `GET·POST /api/books`, `GET·POST /api/borrow`, `PUT /api/borrow/:id/return`, `GET·POST /api/payments`, `PUT /api/payments/:id/pay`, `GET·POST /api/announcements`, `DELETE /api/announcements/:id`, `GET·POST /api/timetable` |
+| Admin | `GET /api/admin/backup` (Super Admin) |
+
+---
+
+## Backups
+
+A Super Admin can download every record as one dated JSON file with the
+download button in the sidebar, next to Change password. Password hashes
+are left out, so the file is safe to store, but passwords must be reset after
+restoring from it. Download one regularly, for example every Friday, and
+keep copies somewhere other than the computer you use every day.
+
+---
+
+## Before the school goes live
+
+- [ ] Neon database connected, `AUTH_SECRET` set, `DEMO_ACCOUNTS=off`
+- [ ] Written approval from the school administration for storing student
+      data (Ethiopia's Personal Data Protection Proclamation No. 1321/2024)
+- [ ] A pilot with one class or teacher for a few weeks
+- [ ] A regular backup routine
+- [ ] A named person at the school with admin access, and a plan for who
+      maintains the system and holds the Vercel and GitHub accounts
