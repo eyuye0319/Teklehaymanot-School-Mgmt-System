@@ -222,8 +222,7 @@ export default function DocPanel() {
                   <p>├── prisma/</p>
                   <p>│   └── schema.prisma <span className="text-slate-400 font-sans">(Relational Postgres tables)</span></p>
                   <p>├── src/db/</p>
-                  <p>│   ├── initial_data.ts <span className="text-slate-400 font-sans">(Seed record dictionary)</span></p>
-                  <p>│   └── simulated_db.json <span className="text-slate-400 font-sans">(Persistent JSON local engine)</span></p>
+                  <p>│   └── demo_data.json <span className="text-slate-400 font-sans">(Optional sample school, SEED_DEMO_DATA=on)</span></p>
                   <p>├── src/controllers/ <span className="text-slate-400 font-sans">(Route business controllers)</span></p>
                   <p>│   ├── auth.controller.ts</p>
                   <p>│   ├── student.controller.ts</p>

@@ -7,13 +7,6 @@ import fs from "fs";
 import path from "path";
 import cors from "cors";
 import crypto from "crypto";
-import {
-  initialUsers, initialTeachers, initialParents, initialClasses, 
-  initialStudents, initialSubjects, initialAttendance, initialExams, 
-  initialResults, initialAssignments, initialSubmissions, initialBooks, 
-  initialBorrowRecords, initialPayments, initialAnnouncements, initialTimetable, 
-  initialStats 
-} from "./src/db/initial_data.js";
 
 
 import type { 
@@ -24,7 +17,10 @@ import type {
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const DB_PATH = path.join(process.cwd(), "src", "db", "simulated_db.json");
+// Local data file (git-ignored, so real records never reach the repository)
+const DB_PATH = path.join(process.cwd(), "data", "db.json");
+// Sample school used only when SEED_DEMO_DATA=on
+const DEMO_DATA_PATH = path.join(process.cwd(), "src", "db", "demo_data.json");
 
 app.use(express.json());
 
@@ -74,11 +70,6 @@ function publicUser<T extends User | undefined | null>(user: T): T {
   return rest as T;
 }
 
-// Ensure Database directory exists
-const dbDir = path.dirname(DB_PATH);
-if (!fs.existsSync(dbDir)) {
-  fs.mkdirSync(dbDir, { recursive: true });
-}
 
 // Lowdb-like JSON persistence
 interface DatabaseSchema {
@@ -100,37 +91,32 @@ interface DatabaseSchema {
   timetables: Timetable[];
 }
 
+function emptyDB(): DatabaseSchema {
+  return {
+    users: [], teachers: [], parents: [], classes: [], students: [], subjects: [],
+    attendance: [], exams: [], results: [], assignments: [], submissions: [],
+    books: [], borrowRecords: [], payments: [], announcements: [], timetables: [],
+  };
+}
+
 function loadDB(): DatabaseSchema {
   try {
     if (fs.existsSync(DB_PATH)) {
-      const data = fs.readFileSync(DB_PATH, "utf-8");
-      return JSON.parse(data);
+      return { ...emptyDB(), ...JSON.parse(fs.readFileSync(DB_PATH, "utf-8")) };
     }
   } catch (error) {
-    console.error("Failed to load simulated DB, falling back to seed data", error);
+    console.error("Failed to load the local data file, starting from the seed", error);
   }
-  
-  // Seed initial data if file doesn't exist or is invalid
-  const defaultDB: DatabaseSchema = {
-    users: initialUsers,
-    teachers: initialTeachers,
-    parents: initialParents,
-    classes: initialClasses,
-    students: initialStudents,
-    subjects: initialSubjects,
-    attendance: initialAttendance,
-    exams: initialExams,
-    results: initialResults,
-    assignments: initialAssignments,
-    submissions: initialSubmissions,
-    books: initialBooks,
-    borrowRecords: initialBorrowRecords,
-    payments: initialPayments,
-    announcements: initialAnnouncements,
-    timetables: initialTimetable
-  };
-  saveDB(defaultDB);
-  return defaultDB;
+
+  // First start: an empty school, or the sample school when asked for
+  if (process.env.SEED_DEMO_DATA === "on") {
+    try {
+      return { ...emptyDB(), ...JSON.parse(fs.readFileSync(DEMO_DATA_PATH, "utf-8")) };
+    } catch (error) {
+      console.error("Failed to load demo data", error);
+    }
+  }
+  return emptyDB();
 }
 
 // --- Persistent storage ---
@@ -164,9 +150,10 @@ function saveDB(db: DatabaseSchema) {
     return;
   }
   try {
+    fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
     fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2), "utf-8");
   } catch (error) {
-    console.error("Failed to persist simulated DB", error);
+    console.error("Failed to save the local data file", error);
   }
 }
 
@@ -322,6 +309,52 @@ function prepareAccountPassword(email: string, password: unknown):
   return { password, generated: false };
 }
 
+// --- Login attempt limits ---
+// After too many failed sign-ins, further attempts are refused for a while.
+// Limits apply per email+IP (stops password guessing on one account without
+// letting a stranger lock a real user out everywhere) and per IP overall.
+const LOGIN_WINDOW_SECONDS = 15 * 60;
+const MAX_FAILS_PER_ACCOUNT = 5;
+const MAX_FAILS_PER_IP = 20;
+const localFails = new Map<string, { count: number; until: number }>();
+
+function clientIp(req: express.Request): string {
+  const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  return forwarded || req.socket.remoteAddress || "unknown";
+}
+
+// Storage errors must not block sign-in, so these helpers never throw
+async function failCount(key: string): Promise<number> {
+  if (useKV) return Number(await kv(["GET", key]).catch(logKvError)) || 0;
+  const entry = localFails.get(key);
+  if (!entry || entry.until < Date.now()) return 0;
+  return entry.count;
+}
+
+async function addFail(key: string): Promise<void> {
+  if (useKV) {
+    const count = await kv(["INCR", key]).catch(logKvError);
+    if (count === 1) await kv(["EXPIRE", key, LOGIN_WINDOW_SECONDS]).catch(logKvError);
+    return;
+  }
+  const entry = localFails.get(key);
+  if (!entry || entry.until < Date.now()) {
+    localFails.set(key, { count: 1, until: Date.now() + LOGIN_WINDOW_SECONDS * 1000 });
+  } else {
+    entry.count += 1;
+  }
+}
+
+async function clearFails(key: string): Promise<void> {
+  if (useKV) await kv(["DEL", key]).catch(logKvError);
+  else localFails.delete(key);
+}
+
+function logKvError(error: unknown): null {
+  console.error("Login limit storage error", error);
+  return null;
+}
+
 // Demo accounts (password-less seed users) can be turned off in production
 const demoAccountsEnabled = process.env.DEMO_ACCOUNTS !== "off";
 
@@ -456,25 +489,39 @@ app.get("/api/auth/config", (req, res) => {
 // API REST Endpoints
 
 // 1. Auth Endpoint (Credential check, returns mock JWT-like state)
-app.post("/api/auth/login", (req, res) => {
+app.post("/api/auth/login", async (req, res) => {
   const { email, password } = req.body;
   if (typeof email !== "string" || typeof password !== "string" || !email || !password) {
     res.status(400).json({ error: "Email and password are required" });
     return;
   }
 
+  const ip = clientIp(req);
+  const accountKey = `tssms:fail:acct:${email.toLowerCase()}:${ip}`;
+  const ipKey = `tssms:fail:ip:${ip}`;
+  const [accountFails, ipFails] = await Promise.all([failCount(accountKey), failCount(ipKey)]);
+  if (accountFails >= MAX_FAILS_PER_ACCOUNT || ipFails >= MAX_FAILS_PER_IP) {
+    res.status(429).json({ error: "Too many failed sign-in attempts. Please wait 15 minutes and try again." });
+    return;
+  }
+  const refuse = async () => {
+    await Promise.all([addFail(accountKey), addFail(ipKey)]);
+    res.status(401).json({ error: "Invalid email or password" });
+  };
+
   // Handle default demonstration log-ins
   const user = db.users.find(u => u.email.toLowerCase() === email.toLowerCase());
   if (!user) {
-    res.status(401).json({ error: "Invalid email or password" });
+    await refuse();
     return;
   }
 
   if (!verifyPassword(user, password)) {
-    res.status(401).json({ error: "Invalid email or password" });
+    await refuse();
     return;
   }
 
+  await clearFails(accountKey);
   res.json({
     user: publicUser(user),
     token: signToken(user, authSecret!),
@@ -572,36 +619,75 @@ app.post("/api/auth/signup", (req, res) => {
 
 // 2. Dashboard Stats
 app.get("/api/stats", (req, res) => {
-  const studentsCount = db.students.length;
-  const teachersCount = db.teachers.length;
-  const classesCount = db.classes.length;
-  const booksCount = db.books.length;
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-  // Calculate live finance stats
+  // Fees
   let outstandingFees = 0;
   let collectedFees = 0;
   db.payments.forEach(p => {
-    collectedFees += p.paidAmount;
-    outstandingFees += (p.amount - p.paidAmount);
+    collectedFees += Number(p.paidAmount) || 0;
+    outstandingFees += Math.max(0, (Number(p.amount) || 0) - (Number(p.paidAmount) || 0));
   });
 
-  // Calculate overall attendance rate
+  // Last 6 months: fees collected (by payment date) against fees due (by due date)
+  const now = new Date();
+  const monthlyRevenue = Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    const collected = db.payments
+      .filter(p => p.paymentDate && String(p.paymentDate).startsWith(key))
+      .reduce((sum, p) => sum + (Number(p.paidAmount) || 0), 0);
+    const target = db.payments
+      .filter(p => String(p.dueDate || "").startsWith(key))
+      .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+    return { month: MONTHS[d.getMonth()], collected, target };
+  });
+
+  // Attendance: overall rate, and the rate on each of the last 7 recorded days
+  const isPresent = (a: Attendance) => a.status === "PRESENT" || a.status === "LATE";
   const totalAtt = db.attendance.length;
-  const presentAtt = db.attendance.filter(a => a.status === 'PRESENT' || a.status === 'LATE').length;
-  const attendanceRate = totalAtt > 0 ? Number(((presentAtt / totalAtt) * 100).toFixed(1)) : 95.0;
+  const attendanceRate = totalAtt > 0
+    ? Number(((db.attendance.filter(isPresent).length / totalAtt) * 100).toFixed(1))
+    : 0;
+  const dates = [...new Set(db.attendance.map(a => a.date))].sort().slice(-7);
+  const attendanceTrend = dates.map(date => {
+    const day = db.attendance.filter(a => a.date === date);
+    return { date: date.slice(5), rate: Number(((day.filter(isPresent).length / day.length) * 100).toFixed(1)) };
+  });
+
+  // Grades from recorded results
+  const gradeCounts = new Map<string, number>();
+  db.results.forEach(r => {
+    const grade = String(r.grade || "").trim().toUpperCase().charAt(0);
+    if (grade) gradeCounts.set(grade, (gradeCounts.get(grade) || 0) + 1);
+  });
+  const gradeDistribution = [...gradeCounts.entries()]
+    .sort(([x], [y]) => x.localeCompare(y))
+    .map(([grade, count]) => ({ grade, count }));
 
   res.json({
-    totalStudents: studentsCount * 12 + 82, // scaled for realistic dashboard look
-    totalTeachers: teachersCount,
-    totalClasses: classesCount,
-    totalBooks: booksCount * 25 + 50,
+    totalStudents: db.students.length,
+    totalTeachers: db.teachers.length,
+    totalClasses: db.classes.length,
+    totalBooks: db.books.length,
     attendanceRate,
-    outstandingFees,
-    collectedFees,
-    monthlyRevenue: initialStats.monthlyRevenue,
-    attendanceTrend: initialStats.attendanceTrend,
-    gradeDistribution: initialStats.gradeDistribution
+    // Fee totals are only for admins
+    outstandingFees: ADMINS.includes((req as any).user?.role) ? outstandingFees : 0,
+    collectedFees: ADMINS.includes((req as any).user?.role) ? collectedFees : 0,
+    monthlyRevenue: ADMINS.includes((req as any).user?.role) ? monthlyRevenue : [],
+    attendanceTrend,
+    gradeDistribution,
   });
+});
+
+// Parent list (used to link a parent to a student). Admins see every
+// parent; a parent sees only their own record; others see none.
+app.get("/api/parents", (req, res) => {
+  const user = (req as any).user as User;
+  const list = ADMINS.includes(user.role)
+    ? db.parents
+    : user.role === "PARENT" ? db.parents.filter(p => p.userId === user.id) : [];
+  res.json(list.map(p => ({ ...p, user: publicUser(db.users.find(u => u.id === p.userId)) })));
 });
 
 // 3. Student Management API

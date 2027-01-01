@@ -12,14 +12,6 @@ import {
   Payment, Announcement, Timetable, DashboardStats 
 } from './types';
 
-// Import Seeds for Fallback Safety
-import { 
-  initialUsers, initialTeachers, initialParents, initialClasses, 
-  initialStudents, initialSubjects, initialAttendance, initialExams, 
-  initialResults, initialAssignments, initialSubmissions, initialBooks, 
-  initialBorrowRecords, initialPayments, initialAnnouncements, initialTimetable, 
-  initialStats 
-} from './db/initial_data';
 
 // Import Modular Components
 import Login from './components/Login';
@@ -39,22 +31,25 @@ import DocPanel from './components/DocPanel';
 
 export default function App() {
   // 1. Core Dataset States
-  const [students, setStudents] = useState<Student[]>(initialStudents);
-  const [teachers, setTeachers] = useState<Teacher[]>(initialTeachers);
-  const [parents, setParents] = useState<Parent[]>(initialParents);
-  const [classes, setClasses] = useState<Class[]>(initialClasses);
-  const [subjects, setSubjects] = useState<Subject[]>(initialSubjects);
-  const [attendance, setAttendance] = useState<Attendance[]>(initialAttendance);
-  const [exams, setExams] = useState<Exam[]>(initialExams);
-  const [results, setResults] = useState<Result[]>(initialResults);
-  const [assignments, setAssignments] = useState<Assignment[]>(initialAssignments);
-  const [submissions, setSubmissions] = useState<Submission[]>(initialSubmissions);
-  const [books, setBooks] = useState<Book[]>(initialBooks);
-  const [borrowRecords, setBorrowRecords] = useState<BorrowRecord[]>(initialBorrowRecords);
-  const [payments, setPayments] = useState<Payment[]>(initialPayments);
-  const [announcements, setAnnouncements] = useState<Announcement[]>(initialAnnouncements);
-  const [timetables, setTimetables] = useState<Timetable[]>(initialTimetable);
-  const [stats, setStats] = useState<DashboardStats>(initialStats);
+  const [students, setStudents] = useState<Student[]>([]);
+  const [teachers, setTeachers] = useState<Teacher[]>([]);
+  const [parents, setParents] = useState<Parent[]>([]);
+  const [classes, setClasses] = useState<Class[]>([]);
+  const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [exams, setExams] = useState<Exam[]>([]);
+  const [results, setResults] = useState<Result[]>([]);
+  const [assignments, setAssignments] = useState<Assignment[]>([]);
+  const [submissions, setSubmissions] = useState<Submission[]>([]);
+  const [books, setBooks] = useState<Book[]>([]);
+  const [borrowRecords, setBorrowRecords] = useState<BorrowRecord[]>([]);
+  const [payments, setPayments] = useState<Payment[]>([]);
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [timetables, setTimetables] = useState<Timetable[]>([]);
+  const [stats, setStats] = useState<DashboardStats>({
+    totalStudents: 0, totalTeachers: 0, totalClasses: 0, totalBooks: 0,
+    attendanceRate: 0, outstandingFees: 0, collectedFees: 0,
+    monthlyRevenue: [], attendanceTrend: [], gradeDistribution: []
+  });
 
   // 2. Auth & Navigation states
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
@@ -171,15 +166,16 @@ export default function App() {
       const pPayments = fetch('/api/payments').then(res => res.ok ? res.json() : null);
       const pAnnounce = fetch('/api/announcements').then(res => res.ok ? res.json() : null);
       const pTimetable = fetch('/api/timetable').then(res => res.ok ? res.json() : null);
+      const pParents = fetch('/api/parents').then(res => res.ok ? res.json() : null);
 
       const [
         resStats, resStudents, resTeachers, resClasses, resSubjects, resExams, 
         resResults, resAssignments, resSubmissions, resBooks, resBorrow, resPayments, 
-        resAnnounce, resTimetable
+        resAnnounce, resTimetable, resParents
       ] = await Promise.all([
         pStats, pStudents, pTeachers, pClasses, pSubjects, pExams, 
         pResults, pAssignments, pSubmissions, pBooks, pBorrow, pPayments, 
-        pAnnounce, pTimetable
+        pAnnounce, pTimetable, pParents
       ]);
 
       if (resStats) setStats(resStats);
@@ -196,9 +192,10 @@ export default function App() {
       if (resPayments) setPayments(resPayments);
       if (resAnnounce) setAnnouncements(resAnnounce);
       if (resTimetable) setTimetables(resTimetable);
+      if (resParents) setParents(resParents);
 
     } catch (error) {
-      console.warn("Backend REST server initializing or offline, utilizing robust memory cache.", error);
+      console.warn("Could not load data from the server.", error);
     }
   };
 
@@ -215,6 +212,15 @@ export default function App() {
   }, []);
 
   // 3. API Action Triggers
+
+  // Never pretend a change was saved: tell the user when it was not
+  const reportNetworkError = () => {
+    window.alert('Could not reach the server, so this change was NOT saved. Check your internet connection and try again.');
+  };
+  const reportSaveError = async (res: Response) => {
+    const body = await res.json().catch(() => ({}));
+    window.alert(`This change was NOT saved: ${body.error || `server error ${res.status}`}`);
+  };
 
   // Admin: reset another user's password and show the new temporary one
   const handleResetPassword = async (userId: string, name: string) => {
@@ -272,22 +278,7 @@ export default function App() {
       await showAccountResult(res, data.email);
       if (res.ok) fetchAllData();
     } catch (e) {
-      // Offline fallback
-      const generatedId = `TSS/2026/${String(100 + students.length + 1)}`;
-      const newStd: Student = {
-        id: `s-${Date.now()}`,
-        userId: `u-std-${Date.now()}`,
-        studentId: generatedId,
-        dateOfBirth: data.dateOfBirth,
-        gender: data.gender,
-        address: data.address,
-        enrollmentDate: new Date().toISOString().split('T')[0],
-        classId: data.classId,
-        parentId: data.parentId,
-        className: classes.find(c => c.id === data.classId)?.name || 'Unassigned',
-        user: { id: `u-std-${Date.now()}`, name: data.name, email: data.email, role: 'STUDENT', createdAt: '' }
-      };
-      setStudents(prev => [...prev, newStd]);
+      reportNetworkError();
     }
   };
 
@@ -298,32 +289,18 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
       });
-      if (res.ok) fetchAllData();
+      if (res.ok) fetchAllData(); else await reportSaveError(res);
     } catch (e) {
-      setStudents(prev => prev.map(s => {
-        if (s.id === id) {
-          return {
-            ...s,
-            dateOfBirth: data.dateOfBirth || s.dateOfBirth,
-            gender: data.gender || s.gender,
-            address: data.address || s.address,
-            classId: data.classId !== undefined ? data.classId : s.classId,
-            parentId: data.parentId !== undefined ? data.parentId : s.parentId,
-            className: classes.find(c => c.id === data.classId)?.name || 'Unassigned',
-            user: s.user ? { ...s.user, name: data.name || s.user.name } : undefined
-          };
-        }
-        return s;
-      }));
+      reportNetworkError();
     }
   };
 
   const handleDeleteStudent = async (id: string) => {
     try {
       const res = await fetch(`/api/students/${id}`, { method: 'DELETE' });
-      if (res.ok) fetchAllData();
+      if (res.ok) fetchAllData(); else await reportSaveError(res);
     } catch (e) {
-      setStudents(prev => prev.filter(s => s.id !== id));
+      reportNetworkError();
     }
   };
 
@@ -337,16 +314,7 @@ export default function App() {
       await showAccountResult(res, data.email);
       if (res.ok) fetchAllData();
     } catch (e) {
-      const newT: Teacher = {
-        id: `t-${Date.now()}`,
-        userId: `u-tch-${Date.now()}`,
-        teacherId: `TCH/2026/${String(100 + teachers.length + 1)}`,
-        specialization: data.specialization,
-        workload: data.workload,
-        bio: data.bio,
-        user: { id: `u-tch-${Date.now()}`, name: data.name, email: data.email, role: 'TEACHER', createdAt: '' }
-      };
-      setTeachers(prev => [...prev, newT]);
+      reportNetworkError();
     }
   };
 
@@ -357,18 +325,9 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
       });
-      if (res.ok) fetchAllData();
+      if (res.ok) fetchAllData(); else await reportSaveError(res);
     } catch (e) {
-      const newCls: Class = {
-        id: `c-${Date.now()}`,
-        name: data.name,
-        grade: data.grade,
-        section: data.section,
-        academicYear: data.academicYear,
-        advisorTeacherId: data.advisorTeacherId,
-        advisorName: teachers.find(t => t.id === data.advisorTeacherId)?.user?.name || 'Unassigned'
-      };
-      setClasses(prev => [...prev, newCls]);
+      reportNetworkError();
     }
   };
 
@@ -379,19 +338,9 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
       });
-      if (res.ok) fetchAllData();
+      if (res.ok) fetchAllData(); else await reportSaveError(res);
     } catch (e) {
-      const newSub: Subject = {
-        id: `sub-${Date.now()}`,
-        name: data.name,
-        code: data.code,
-        creditHours: data.creditHours,
-        classId: data.classId,
-        teacherId: data.teacherId,
-        className: classes.find(c => c.id === data.classId)?.name || '',
-        teacherName: teachers.find(t => t.id === data.teacherId)?.user?.name || 'Unassigned'
-      };
-      setSubjects(prev => [...prev, newSub]);
+      reportNetworkError();
     }
   };
 
@@ -402,22 +351,9 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ classId, date, records })
       });
-      if (res.ok) fetchAllData();
+      if (res.ok) fetchAllData(); else await reportSaveError(res);
     } catch (e) {
-      // local memory save
-      const stdIds = records.map(r => r.studentId);
-      setAttendance(prev => prev.filter(a => !(a.date === date && stdIds.includes(a.studentId))));
-      records.forEach(r => {
-        const newA: Attendance = {
-          id: `a-${Date.now()}-${Math.random()}`,
-          studentId: r.studentId,
-          classId,
-          date,
-          status: r.status,
-          remarks: r.remarks
-        };
-        setAttendance(prev => [...prev, newA]);
-      });
+      reportNetworkError();
     }
   };
 
@@ -428,18 +364,9 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
       });
-      if (res.ok) fetchAllData();
+      if (res.ok) fetchAllData(); else await reportSaveError(res);
     } catch (e) {
-      const newEx: Exam = {
-        id: `ex-${Date.now()}`,
-        name: data.name,
-        type: data.type,
-        maxMarks: data.maxMarks,
-        date: data.date,
-        subjectId: data.subjectId,
-        subjectName: subjects.find(s => s.id === data.subjectId)?.name || 'Subject'
-      };
-      setExams(prev => [...prev, newEx]);
+      reportNetworkError();
     }
   };
 
@@ -450,34 +377,9 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ records })
       });
-      if (res.ok) fetchAllData();
+      if (res.ok) fetchAllData(); else await reportSaveError(res);
     } catch (e) {
-      records.forEach(r => {
-        const exam = exams.find(ex => ex.id === r.examId);
-        const max = exam ? exam.maxMarks : 100;
-        const pct = (r.marksObtained / max) * 100;
-        let grade = "C";
-        let gpa = 2.0;
-        if (pct >= 90) { grade = "A+"; gpa = 4.0; }
-        else if (pct >= 80) { grade = "A"; gpa = 4.0; }
-        else if (pct >= 70) { grade = "B"; gpa = 3.0; }
-
-        setResults(prev => prev.filter(old => !(old.studentId === r.studentId && old.examId === r.examId)));
-        
-        const newR: Result = {
-          id: `res-${Date.now()}-${Math.random()}`,
-          studentId: r.studentId,
-          examId: r.examId,
-          marksObtained: r.marksObtained,
-          grade,
-          gpa,
-          remarks: r.remarks,
-          studentName: students.find(s => s.id === r.studentId)?.user?.name || '',
-          examName: exam?.name || '',
-          subjectName: subjects.find(sub => sub.id === exam?.subjectId)?.name || ''
-        };
-        setResults(prev => [...prev, newR]);
-      });
+      reportNetworkError();
     }
   };
 
@@ -488,19 +390,9 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
       });
-      if (res.ok) fetchAllData();
+      if (res.ok) fetchAllData(); else await reportSaveError(res);
     } catch (e) {
-      const newAs: Assignment = {
-        id: `asm-${Date.now()}`,
-        title: data.title,
-        description: data.description,
-        dueDate: data.dueDate,
-        subjectId: data.subjectId,
-        createdAt: new Date().toISOString(),
-        subjectName: subjects.find(s => s.id === data.subjectId)?.name || '',
-        className: classes.find(c => c.id === subjects.find(s => s.id === data.subjectId)?.classId)?.name || ''
-      };
-      setAssignments(prev => [newAs, ...prev]);
+      reportNetworkError();
     }
   };
 
@@ -511,21 +403,9 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ assignmentId, studentId, fileName })
       });
-      if (res.ok) fetchAllData();
+      if (res.ok) fetchAllData(); else await reportSaveError(res);
     } catch (e) {
-      setSubmissions(prev => prev.filter(s => !(s.assignmentId === assignmentId && s.studentId === studentId)));
-      const newS: Submission = {
-        id: `subm-${Date.now()}`,
-        assignmentId,
-        studentId,
-        submittedAt: new Date().toISOString(),
-        fileName,
-        fileUrl: `/uploads/${fileName}`,
-        status: 'SUBMITTED',
-        studentName: students.find(st => st.id === studentId)?.user?.name || '',
-        assignmentTitle: assignments.find(a => a.id === assignmentId)?.title || ''
-      };
-      setSubmissions(prev => [...prev, newS]);
+      reportNetworkError();
     }
   };
 
@@ -536,14 +416,9 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ grade, feedback })
       });
-      if (res.ok) fetchAllData();
+      if (res.ok) fetchAllData(); else await reportSaveError(res);
     } catch (e) {
-      setSubmissions(prev => prev.map(s => {
-        if (s.id === id) {
-          return { ...s, grade, feedback, status: 'GRADED' };
-        }
-        return s;
-      }));
+      reportNetworkError();
     }
   };
 
@@ -554,18 +429,9 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
       });
-      if (res.ok) fetchAllData();
+      if (res.ok) fetchAllData(); else await reportSaveError(res);
     } catch (e) {
-      const newB: Book = {
-        id: `b-${Date.now()}`,
-        title: data.title,
-        author: data.author,
-        isbn: data.isbn,
-        category: data.category,
-        quantity: data.quantity,
-        availableQuantity: data.quantity
-      };
-      setBooks(prev => [...prev, newB]);
+      reportNetworkError();
     }
   };
 
@@ -576,33 +442,18 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ bookId, studentId, dueDate })
       });
-      if (res.ok) fetchAllData();
+      if (res.ok) fetchAllData(); else await reportSaveError(res);
     } catch (e) {
-      setBooks(prev => prev.map(b => b.id === bookId ? { ...b, availableQuantity: b.availableQuantity - 1 } : b));
-      const newBr: BorrowRecord = {
-        id: `br-${Date.now()}`,
-        bookId,
-        studentId,
-        borrowedAt: new Date().toISOString().split('T')[0],
-        dueDate,
-        status: 'BORROWED',
-        bookTitle: books.find(b => b.id === bookId)?.title || '',
-        studentName: students.find(s => s.id === studentId)?.user?.name || ''
-      };
-      setBorrowRecords(prev => [...prev, newBr]);
+      reportNetworkError();
     }
   };
 
   const handleReturnBook = async (recordId: string) => {
     try {
       const res = await fetch(`/api/borrow/${recordId}/return`, { method: 'PUT' });
-      if (res.ok) fetchAllData();
+      if (res.ok) fetchAllData(); else await reportSaveError(res);
     } catch (e) {
-      const log = borrowRecords.find(br => br.id === recordId);
-      if (log) {
-        setBooks(prev => prev.map(b => b.id === log.bookId ? { ...b, availableQuantity: b.availableQuantity + 1 } : b));
-        setBorrowRecords(prev => prev.map(br => br.id === recordId ? { ...br, status: 'RETURNED', returnedAt: new Date().toISOString().split('T')[0] } : br));
-      }
+      reportNetworkError();
     }
   };
 
@@ -613,19 +464,9 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
       });
-      if (res.ok) fetchAllData();
+      if (res.ok) fetchAllData(); else await reportSaveError(res);
     } catch (e) {
-      const newP: Payment = {
-        id: `pay-${Date.now()}`,
-        studentId: data.studentId,
-        title: data.title,
-        amount: data.amount,
-        paidAmount: 0,
-        dueDate: data.dueDate,
-        status: 'UNPAID',
-        studentName: students.find(s => s.id === data.studentId)?.user?.name || ''
-      };
-      setPayments(prev => [...prev, newP]);
+      reportNetworkError();
     }
   };
 
@@ -636,21 +477,9 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ paidAmount })
       });
-      if (res.ok) fetchAllData();
+      if (res.ok) fetchAllData(); else await reportSaveError(res);
     } catch (e) {
-      setPayments(prev => prev.map(p => {
-        if (p.id === id) {
-          const tot = p.paidAmount + paidAmount;
-          return {
-            ...p,
-            paidAmount: tot,
-            status: tot >= p.amount ? 'PAID' : 'PARTIAL',
-            paymentDate: new Date().toISOString().split('T')[0],
-            receiptNumber: p.receiptNumber || `REC-2026-${Math.floor(1000 + Math.random() * 9000)}`
-          };
-        }
-        return p;
-      }));
+      reportNetworkError();
     }
   };
 
@@ -661,28 +490,18 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...data, createdById: 'u-admin-1' })
       });
-      if (res.ok) fetchAllData();
+      if (res.ok) fetchAllData(); else await reportSaveError(res);
     } catch (e) {
-      const newAn: Announcement = {
-        id: `ann-${Date.now()}`,
-        title: data.title,
-        content: data.content,
-        category: data.category,
-        audience: data.audience,
-        createdAt: new Date().toISOString(),
-        createdById: 'u-admin-1',
-        createdByUserName: currentUserName
-      };
-      setAnnouncements(prev => [newAn, ...prev]);
+      reportNetworkError();
     }
   };
 
   const handleDeleteAnnouncement = async (id: string) => {
     try {
       const res = await fetch(`/api/announcements/${id}`, { method: 'DELETE' });
-      if (res.ok) fetchAllData();
+      if (res.ok) fetchAllData(); else await reportSaveError(res);
     } catch (e) {
-      setAnnouncements(prev => prev.filter(a => a.id !== id));
+      reportNetworkError();
     }
   };
 
@@ -693,22 +512,9 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
       });
-      if (res.ok) fetchAllData();
+      if (res.ok) fetchAllData(); else await reportSaveError(res);
     } catch (e) {
-      const newTt: Timetable = {
-        id: `tt-${Date.now()}`,
-        classId: data.classId,
-        subjectId: data.subjectId,
-        teacherId: data.teacherId,
-        dayOfWeek: data.dayOfWeek,
-        startTime: data.startTime,
-        endTime: data.endTime,
-        roomNumber: data.roomNumber,
-        className: classes.find(c => c.id === data.classId)?.name || '',
-        subjectName: subjects.find(s => s.id === data.subjectId)?.name || '',
-        teacherName: teachers.find(t => t.id === data.teacherId)?.user?.name || ''
-      };
-      setTimetables(prev => [...prev, newTt]);
+      reportNetworkError();
     }
   };
 
