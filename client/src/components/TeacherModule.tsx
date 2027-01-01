@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { Plus, Search, Contact, GraduationCap, ArrowUpRight, BookOpen, UserCheck, KeyRound } from 'lucide-react';
 import { Teacher } from '../../../shared/types';
+import { DEPARTMENTS } from '../departments';
 
 interface TeacherModuleProps {
   teachers: Teacher[];
@@ -94,15 +95,17 @@ export default function TeacherModule({ teachers, onAddTeacher, onResetPassword 
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1">Specialization Areas</label>
-              <input
-                type="text"
+              <label className="block text-xs font-semibold text-slate-500 mb-1">Department</label>
+              <select
                 required
                 value={specialization}
                 onChange={e => setSpecialization(e.target.value)}
-                className="w-full text-xs px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-brand-green-600"
-                placeholder="e.g. Mathematics, Theoretical Physics"
-              />
+                className="w-full text-xs px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-brand-green-600 bg-white cursor-pointer"
+              >
+                <option value="" disabled>Choose a department</option>
+                {specialization && !DEPARTMENTS.includes(specialization) && <option value={specialization}>{specialization}</option>}
+                {DEPARTMENTS.map(d => <option key={d} value={d}>{d}</option>)}
+              </select>
             </div>
 
             <div>
