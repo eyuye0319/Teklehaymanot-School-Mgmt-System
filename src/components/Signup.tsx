@@ -165,13 +165,11 @@ export default function Signup({ onSignupSuccess, onNavigateToLogin, classes }: 
             </div>
 
             {/* Role Tab Selector */}
-            <div className="bg-slate-100 p-1.5 rounded-2xl border border-slate-200 grid grid-cols-3 sm:grid-cols-5 gap-1 shadow-inner">
+            <div className="bg-slate-100 p-1.5 rounded-2xl border border-slate-200 grid grid-cols-3 gap-1 shadow-inner">
               {([
                 { id: 'STUDENT', label: 'Student', icon: GraduationCap },
                 { id: 'PARENT', label: 'Parent', icon: UserSquare2 },
-                { id: 'TEACHER', label: 'Teacher', icon: Users },
-                { id: 'SCHOOL_ADMIN', label: 'Admin', icon: Landmark },
-                { id: 'SUPER_ADMIN', label: 'S.Admin', icon: School }
+                { id: 'TEACHER', label: 'Teacher', icon: Users }
               ] as const).map(tab => {
                 const Icon = tab.icon;
                 const isSelected = role === tab.id;

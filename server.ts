@@ -1,6 +1,7 @@
 // server.ts
 // Full-Stack Express Server with simulated persistent database for TSSMS
 
+import "dotenv/config";
 import express from "express";
 import fs from "fs";
 import path from "path";
@@ -53,6 +54,7 @@ function safeEqual(a: string, b: string): boolean {
 function verifyPassword(user: User, password: string): boolean {
   const stored = (user as any).password as string | undefined;
   if (!stored) {
+    if (!demoAccountsEnabled) return false;
     const demo = DEMO_PASSWORDS[user.role];
     return demo !== undefined && safeEqual(password, demo);
   }
@@ -131,7 +133,36 @@ function loadDB(): DatabaseSchema {
   return defaultDB;
 }
 
+// --- Persistent storage ---
+// On Vercel the filesystem is read-only, so data is kept in Upstash Redis
+// when its REST credentials are configured (the Vercel Upstash integration
+// sets KV_REST_API_URL / KV_REST_API_TOKEN). Without them, the local JSON
+// file is used, which is fine for local development.
+const KV_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+const KV_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+const KV_DB_KEY = "tssms:db";
+const KV_SECRET_KEY = "tssms:auth-secret";
+const useKV = Boolean(KV_URL && KV_TOKEN);
+
+async function kv(command: (string | number)[]): Promise<any> {
+  const r = await fetch(KV_URL!, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${KV_TOKEN}`, "Content-Type": "application/json" },
+    body: JSON.stringify(command),
+  });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok || body.error) throw new Error(`KV ${command[0]} failed: ${body.error || r.status}`);
+  return body.result;
+}
+
+let dbDirty = false;
+
 function saveDB(db: DatabaseSchema) {
+  if (useKV) {
+    // Written to Redis before the response is sent (see middleware below)
+    dbDirty = true;
+    return;
+  }
   try {
     fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2), "utf-8");
   } catch (error) {
@@ -139,15 +170,171 @@ function saveDB(db: DatabaseSchema) {
   }
 }
 
-// Load DB once at start
+// Load DB once at start; with KV it is reloaded on every API request
 let db = loadDB();
+const seedDB: DatabaseSchema = JSON.parse(JSON.stringify(db));
+
+async function loadFromKV() {
+  const stored = await kv(["GET", KV_DB_KEY]);
+  if (stored) {
+    db = JSON.parse(stored);
+  } else {
+    db = JSON.parse(JSON.stringify(seedDB));
+    dbDirty = true;
+  }
+}
+
+// --- Signed session tokens ---
+let authSecret: string | null = process.env.AUTH_SECRET || null;
+
+async function getAuthSecret(): Promise<string> {
+  if (authSecret) return authSecret;
+  const fresh = crypto.randomBytes(32).toString("hex");
+  if (useKV) {
+    // Shared by every serverless instance, so tokens stay valid across them
+    await kv(["SET", KV_SECRET_KEY, fresh, "NX"]);
+    authSecret = (await kv(["GET", KV_SECRET_KEY])) || fresh;
+  } else {
+    console.warn("AUTH_SECRET is not set; using a per-process secret (sessions end when the server restarts).");
+    authSecret = fresh;
+  }
+  return authSecret!;
+}
+
+const TOKEN_TTL_SECONDS = 60 * 60 * 12; // 12 hours
+
+function signToken(user: User, secret: string): string {
+  const payload = Buffer.from(JSON.stringify({
+    sub: user.id,
+    exp: Math.floor(Date.now() / 1000) + TOKEN_TTL_SECONDS,
+  })).toString("base64url");
+  const sig = crypto.createHmac("sha256", secret).update(payload).digest("base64url");
+  return `${payload}.${sig}`;
+}
+
+function verifyToken(token: string, secret: string): string | null {
+  const [payload, sig] = token.split(".");
+  if (!payload || !sig) return null;
+  const expected = crypto.createHmac("sha256", secret).update(payload).digest("base64url");
+  if (!safeEqual(sig, expected)) return null;
+  try {
+    const { sub, exp } = JSON.parse(Buffer.from(payload, "base64url").toString());
+    if (typeof sub !== "string" || typeof exp !== "number" || exp < Date.now() / 1000) return null;
+    return sub;
+  } catch {
+    return null;
+  }
+}
+
+// --- Owner admin account from environment variables ---
+let adminEnsured = false;
+
+function ensureOwnerAdmin() {
+  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD;
+  if (!email || !password || adminEnsured) return;
+  adminEnsured = true;
+  const existing = db.users.find(u => u.email.toLowerCase() === email);
+  if (!existing) {
+    const admin: User = {
+      id: `u-owner-${crypto.randomBytes(4).toString("hex")}`,
+      email,
+      name: process.env.ADMIN_NAME || "School Owner",
+      role: "SUPER_ADMIN",
+      createdAt: new Date().toISOString(),
+    };
+    (admin as any).password = hashPassword(password);
+    db.users.push(admin);
+    saveDB(db);
+  } else if (existing.role !== "SUPER_ADMIN" || !verifyPassword(existing, password)) {
+    existing.role = "SUPER_ADMIN";
+    (existing as any).password = hashPassword(password);
+    saveDB(db);
+  }
+}
+
+// Demo accounts (password-less seed users) can be turned off in production
+const demoAccountsEnabled = process.env.DEMO_ACCOUNTS !== "off";
+
+// --- Per-request middleware: load data, persist changes, authenticate ---
+const ADMINS = ["SUPER_ADMIN", "SCHOOL_ADMIN"];
+const STAFF = [...ADMINS, "TEACHER"];
+
+// Which roles may call each write route; anything not listed is admin-only
+const WRITE_PERMISSIONS: [string, RegExp, string[]][] = [
+  ["POST", /^\/api\/attendance$/, STAFF],
+  ["POST", /^\/api\/exams$/, STAFF],
+  ["POST", /^\/api\/results$/, STAFF],
+  ["POST", /^\/api\/assignments$/, STAFF],
+  ["POST", /^\/api\/submissions$/, [...STAFF, "STUDENT"]],
+  ["PUT", /^\/api\/submissions\/[^/]+\/grade$/, STAFF],
+  ["POST", /^\/api\/borrow$/, [...ADMINS, "STUDENT"]],
+  ["PUT", /^\/api\/borrow\/[^/]+\/return$/, [...ADMINS, "STUDENT"]],
+  ["PUT", /^\/api\/payments\/[^/]+\/pay$/, [...ADMINS, "PARENT"]],
+];
+
+const PUBLIC_ROUTES = ["/api/auth/login", "/api/auth/signup", "/api/auth/config"];
+
+app.use("/api", async (req, res, next) => {
+  try {
+    if (useKV) await loadFromKV();
+    ensureOwnerAdmin();
+
+    // Persist any change before the response goes out
+    if (useKV) {
+      const originalJson = res.json.bind(res);
+      res.json = ((body: any) => {
+        if (!dbDirty) return originalJson(body);
+        kv(["SET", KV_DB_KEY, JSON.stringify(db)])
+          .then(() => { dbDirty = false; originalJson(body); })
+          .catch(err => {
+            console.error(err);
+            res.status(500);
+            originalJson({ error: "Failed to save changes" });
+          });
+        return res;
+      }) as any;
+    }
+
+    const fullPath = req.originalUrl.split("?")[0];
+    const secret = await getAuthSecret();
+    const header = req.headers.authorization || "";
+    const token = header.startsWith("Bearer ") ? header.slice(7) : "";
+    const userId = token ? verifyToken(token, secret) : null;
+    const user = userId ? db.users.find(u => u.id === userId) : undefined;
+    (req as any).user = user;
+
+    if (PUBLIC_ROUTES.includes(fullPath)) return next();
+    if (!user) {
+      res.status(401).json({ error: "Please sign in to continue" });
+      return;
+    }
+
+    if (req.method !== "GET") {
+      const rule = WRITE_PERMISSIONS.find(([m, re]) => m === req.method && re.test(fullPath));
+      const allowed = rule ? rule[2] : ADMINS;
+      if (!allowed.includes(user.role)) {
+        res.status(403).json({ error: "Your role is not allowed to do this" });
+        return;
+      }
+    }
+    next();
+  } catch (error) {
+    console.error(error);
+    res.status(503).json({ error: "Storage is unavailable, please try again" });
+  }
+});
+
+app.get("/api/auth/config", (req, res) => {
+  res.json({ demoAccounts: demoAccountsEnabled });
+});
 
 // API REST Endpoints
 
 // 1. Auth Endpoint (Credential check, returns mock JWT-like state)
 app.post("/api/auth/login", (req, res) => {
   const { email, password } = req.body;
-  if (!email || !password) {
+  if (typeof email !== "string" || typeof password !== "string" || !email || !password) {
     res.status(400).json({ error: "Email and password are required" });
     return;
   }
@@ -159,14 +346,14 @@ app.post("/api/auth/login", (req, res) => {
     return;
   }
 
-  if (typeof password !== "string" || !verifyPassword(user, password)) {
+  if (!verifyPassword(user, password)) {
     res.status(401).json({ error: "Invalid email or password" });
     return;
   }
 
   res.json({
     user: publicUser(user),
-    token: `demo-jwt-token-for-${user.id}-${user.role}`,
+    token: signToken(user, authSecret!),
     message: "Successfully logged in via Role-Based Access Control"
   });
 });
@@ -174,8 +361,21 @@ app.post("/api/auth/login", (req, res) => {
 // 1b. Signup Endpoint (Creates new User and role-specific profile entry)
 app.post("/api/auth/signup", (req, res) => {
   const { name, email, password, role, extraDetails } = req.body;
-  if (!name || !email || !password || !role) {
+  if (!name || typeof email !== "string" || typeof password !== "string" || !email || !password || !role) {
     res.status(400).json({ error: "Name, email, password, and role are required" });
+    return;
+  }
+
+  // Anyone may register as a student, parent or teacher. Admin accounts can
+  // only be created by a signed-in Super Admin.
+  const PUBLIC_SIGNUP_ROLES = ["STUDENT", "PARENT", "TEACHER"];
+  const requester = (req as any).user as User | undefined;
+  if (!PUBLIC_SIGNUP_ROLES.includes(role) && !(ADMINS.includes(role) && requester?.role === "SUPER_ADMIN")) {
+    res.status(403).json({ error: "Admin accounts can only be created by a Super Admin" });
+    return;
+  }
+  if (password.length < 8) {
+    res.status(400).json({ error: "Password must be at least 8 characters" });
     return;
   }
 
@@ -241,7 +441,7 @@ app.post("/api/auth/signup", (req, res) => {
 
   res.status(201).json({
     user: publicUser(newUser),
-    token: `demo-jwt-token-for-${newUser.id}-${newUser.role}`,
+    token: signToken(newUser, authSecret!),
     message: "Registration successful"
   });
 });

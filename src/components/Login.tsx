@@ -1,5 +1,5 @@
 // src/components/Login.tsx
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { 
   LogIn, Mail, Lock, Eye, EyeOff, ShieldAlert, ArrowRight, 
@@ -19,6 +19,15 @@ export default function Login({ onLoginSuccess, onNavigateToSignup }: LoginProps
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [demoEnabled, setDemoEnabled] = useState(false);
+
+  // The server says whether the public demo accounts are switched on
+  useEffect(() => {
+    fetch('/api/auth/config')
+      .then(res => (res.ok ? res.json() : null))
+      .then(cfg => setDemoEnabled(Boolean(cfg?.demoAccounts)))
+      .catch(() => setDemoEnabled(false));
+  }, []);
 
   // Pre-configured demo accounts for high-fidelity evaluation
   const demoAccounts = [
@@ -250,6 +259,7 @@ export default function Login({ onLoginSuccess, onNavigateToSignup }: LoginProps
             </div>
 
             {/* High-Fidelity Quick Switch Demo Logins Drawer */}
+            {demoEnabled && (
             <div className="bg-slate-50/80 border border-slate-200/60 rounded-2xl p-4 mt-4">
               <div className="flex items-center gap-2 mb-2.5">
                 <HelpCircle className="w-4 h-4 text-brand-green-800" />
@@ -274,6 +284,7 @@ export default function Login({ onLoginSuccess, onNavigateToSignup }: LoginProps
                 })}
               </div>
             </div>
+            )}
 
           </div>
 

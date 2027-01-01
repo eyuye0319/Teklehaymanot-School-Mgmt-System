@@ -199,43 +199,17 @@ export default function App() {
     }
   };
 
+  // Load data once signed in (the API requires a valid session)
   useEffect(() => {
-    fetchAllData();
+    if (isAuthenticated) fetchAllData();
+  }, [isAuthenticated]);
+
+  // Sign out when the server rejects the stored session token
+  useEffect(() => {
+    const onUnauthorized = () => handleLogout();
+    window.addEventListener('tssms:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('tssms:unauthorized', onUnauthorized);
   }, []);
-
-  // Update mock context when switching role simulation
-  const handleRoleQuickSwitch = (role: 'SUPER_ADMIN' | 'SCHOOL_ADMIN' | 'TEACHER' | 'STUDENT' | 'PARENT') => {
-    setCurrentUserRole(role);
-    localStorage.setItem('tssms_role', role);
-    setActivePanel('dashboard');
-
-    let name = 'Abebe Kebede';
-    let email = "admin@example.com";
-
-    if (role === 'SUPER_ADMIN') {
-      name = 'Abebe Kebede';
-      email = 'admin@example.com';
-    } else if (role === 'SCHOOL_ADMIN') {
-      name = 'Almaz Belay';
-      email = 'schooladmin1@example.com';
-    } else if (role === 'TEACHER') {
-      name = 'Dr. Kassa Gebre';
-      email = 'teacher1@example.com';
-    } else if (role === 'STUDENT') {
-      name = 'Bereket Tadesse';
-      email = 'student1@example.com';
-    } else if (role === 'PARENT') {
-      name = 'Tadesse Wolde';
-      email = 'parent1@example.com';
-    }
-
-    setCurrentUserName(name);
-    setCurrentUserEmail(email);
-    localStorage.setItem('tssms_name', name);
-    localStorage.setItem('tssms_email', email);
-
-    resolveAndSetLoggedStudent({ id: '', role, email }, students, parents);
-  };
 
   // 3. API Action Triggers
   const handleAddStudent = async (data: any) => {
@@ -745,23 +719,6 @@ export default function App() {
             </div>
           </div>
 
-          {/* Quick Simulation Role Switcher */}
-          <div className="flex flex-wrap items-center gap-1.5 bg-brand-green-800/60 p-1.5 rounded-xl border border-green-500/20 shadow-inner">
-            <span className="text-[10px] font-bold text-amber-400 px-2 font-mono uppercase">Simulation Role Switch:</span>
-            {(['SUPER_ADMIN', 'SCHOOL_ADMIN', 'TEACHER', 'STUDENT', 'PARENT'] as const).map(role => (
-              <button
-                key={role}
-                onClick={() => handleRoleQuickSwitch(role)}
-                className={`px-2.5 py-1 rounded-lg text-[10px] font-bold tracking-wide transition-all ${
-                  currentUserRole === role 
-                    ? 'bg-amber-500 text-brand-green-950 shadow-sm' 
-                    : 'text-green-100 hover:bg-brand-green-700/60'
-                }`}
-              >
-                {role.replace('_', ' ')}
-              </button>
-            ))}
-          </div>
 
         </div>
       </header>
