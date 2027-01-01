@@ -12,6 +12,7 @@ import {
   temporaryPassword, MAX_FAILS_PER_ACCOUNT, MAX_FAILS_PER_IP, clientIp,
   failCount, addFail, clearFails, demoAccountsEnabled, ADMINS,
 } from "../auth.js";
+import { validPlacement } from "../classes.js";
 import type {
   User, Student, Teacher, Parent,
 } from "../../shared/types.js";
@@ -100,38 +101,6 @@ router.post("/api/auth/login", async (req, res) => {
   });
 });
 
-// Classes students can pick when signing up: Grade 9 to 12, sections A to G
-const SIGNUP_GRADES = [9, 10, 11, 12];
-const SIGNUP_SECTIONS = ["A", "B", "C", "D", "E", "F", "G"];
-
-function currentAcademicYear(): string {
-  const existing = db.classes.map(c => c.academicYear).filter(Boolean).sort();
-  if (existing.length) return existing[existing.length - 1];
-  const now = new Date();
-  const start = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1; // school year starts in September
-  return `${start}/${start + 1}`;
-}
-
-// Returns the id of the class for this grade and section, creating it the
-// first time a student picks it. Anything outside the allowed list is ignored.
-function classIdFor(grade: unknown, section: unknown): string | null {
-  const g = Number(grade);
-  const sec = String(section || "").toUpperCase();
-  if (!SIGNUP_GRADES.includes(g) || !SIGNUP_SECTIONS.includes(sec)) return null;
-  const found = db.classes.find(c => Number(c.grade) === g && String(c.section).toUpperCase() === sec);
-  if (found) return found.id;
-  const created = {
-    id: `c-${uid()}`,
-    name: `Grade ${g}${sec}`,
-    grade: g,
-    section: sec,
-    academicYear: currentAcademicYear(),
-    advisorTeacherId: null,
-  };
-  db.classes.push(created);
-  return created.id;
-}
-
 // 1b. Signup Endpoint (Creates new User and role-specific profile entry)
 router.post("/api/auth/signup", (req, res) => {
   const { name, email, password, role, extraDetails } = req.body;
@@ -176,6 +145,9 @@ router.post("/api/auth/signup", (req, res) => {
   if (role === "STUDENT") {
     const studentCount = db.students.length + 1;
     const studentIdStr = `TSS/2026/${String(100 + studentCount).padStart(4, '0')}`;
+    // The class the student picks is only a request: they stay unplaced
+    // until an admin approves it or assigns another class.
+    const requested = validPlacement(extraDetails?.grade, extraDetails?.section);
     const newStudent: Student = {
       id: `s-${uid()}`,
       userId: userId,
@@ -184,8 +156,9 @@ router.post("/api/auth/signup", (req, res) => {
       gender: extraDetails?.gender || "Male",
       address: extraDetails?.address || "Addis Ababa",
       enrollmentDate: new Date().toISOString().split('T')[0],
-      classId: classIdFor(extraDetails?.grade, extraDetails?.section),
-      parentId: extraDetails?.parentId || null
+      classId: null,
+      parentId: extraDetails?.parentId || null,
+      ...(requested ? { requestedClass: requested, placementStatus: "PENDING" as const } : {}),
     };
     db.students.push(newStudent);
   } else if (role === "TEACHER") {

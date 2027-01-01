@@ -222,19 +222,40 @@ async function emptySchoolTests(E) {
   check("dashboard shows real zeros", r.json.totalStudents === 0 && r.json.attendanceRate === 0);
   check("no demo admin exists", (await login(E, "admin@example.com", "admin123")).status === 401);
 
-  section("Choosing a class at sign-up");
+  section("Choosing a class at sign-up, approved or reassigned by an admin");
   const join = (email, grade, section, classId) => call(E, "POST", "/api/auth/signup", {
     name: "New Student", email, password: "longpassword", role: "STUDENT", extraDetails: { grade, section, classId },
   });
-  await join("g11a@x.com", 11, "G");
+  const a = await join("g11a@x.com", 11, "G");
   await join("g11b@x.com", 11, "g");
   await join("bad@x.com", 13, "A", "c-someone-elses");
-  const classes = (await call(E, "GET", "/api/classes", null, owner)).json;
-  const students = (await call(E, "GET", "/api/students", null, owner)).json;
-  const g11 = classes.filter(c => c.grade === 11 && c.section === "G");
-  check("picking Grade 11G creates that class once", g11.length === 1 && g11[0].name === "Grade 11G", JSON.stringify(classes));
-  check("both students are placed in Grade 11G", students.filter(s => s.classId === g11[0]?.id).length === 2);
-  check("a grade outside 9 to 12 leaves the student unplaced", classes.length === 1 && students.some(s => s.classId === null));
+  let classes = (await call(E, "GET", "/api/classes", null, owner)).json;
+  let students = (await call(E, "GET", "/api/students", null, owner)).json;
+  const byEmail = email => students.find(s => s.user?.email === email);
+  check("sign-up creates no class and places nobody yet", classes.length === 0 && students.every(s => s.classId === null), JSON.stringify(classes));
+  check("the chosen class waits as a request", byEmail("g11a@x.com")?.placementStatus === "PENDING" && byEmail("g11b@x.com")?.requestedClassName === "Grade 11G");
+  check("a grade outside 9 to 12 makes no request", !byEmail("bad@x.com")?.placementStatus);
+
+  const sA = byEmail("g11a@x.com"), sB = byEmail("g11b@x.com"), sBad = byEmail("bad@x.com");
+  const mine = await call(E, "GET", "/api/students", null, a.json.token);
+  check("the student sees their own pending request", mine.json.length === 1 && mine.json[0].placementStatus === "PENDING");
+  r = await call(E, "PUT", `/api/students/${sA.id}/placement`, { action: "approve" }, a.json.token);
+  check("a student cannot approve their own request", r.status === 403, r.status);
+
+  r = await call(E, "PUT", `/api/students/${sA.id}/placement`, { action: "approve" }, owner);
+  check("admin approves: student is placed in the class they chose", r.status === 200 && r.json.className === "Grade 11G" && r.json.placementStatus === "APPROVED", JSON.stringify(r.json));
+  r = await call(E, "PUT", `/api/students/${sA.id}/placement`, { action: "approve" }, owner);
+  check("an answered request cannot be answered again", r.status === 400);
+
+  r = await call(E, "PUT", `/api/students/${sB.id}/placement`, { action: "reject" }, owner);
+  check("rejecting without a class to assign is refused", r.status === 400);
+  r = await call(E, "PUT", `/api/students/${sB.id}/placement`, { action: "reject", grade: 9, section: "C" }, owner);
+  check("admin rejects and assigns another class", r.status === 200 && r.json.className === "Grade 9C" && r.json.placementStatus === "REASSIGNED", JSON.stringify(r.json));
+  r = await call(E, "PUT", `/api/students/${sBad.id}/placement`, { action: "approve" }, owner);
+  check("a student with no request has nothing to approve", r.status === 400);
+
+  classes = (await call(E, "GET", "/api/classes", null, owner)).json;
+  check("only the classes actually used were created", classes.map(c => c.name).sort().join() === "Grade 11G,Grade 9C", JSON.stringify(classes.map(c => c.name)));
 }
 
 async function demoOffTests(C) {

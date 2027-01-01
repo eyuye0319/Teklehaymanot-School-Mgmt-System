@@ -22,8 +22,13 @@ export interface Student {
   enrollmentDate: string;
   classId: string | null;
   parentId: string | null;
+  // The class chosen at sign-up, waiting for an admin to approve it
+  // (APPROVED) or to assign a different class instead (REASSIGNED)
+  requestedClass?: { grade: number; section: string } | null;
+  placementStatus?: 'PENDING' | 'APPROVED' | 'REASSIGNED';
   // Included properties for ease of UI mapping
   className?: string;
+  requestedClassName?: string;
   parentName?: string;
 }
 

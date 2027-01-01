@@ -10,6 +10,7 @@ import {
   hashPassword, publicUser, uid, temporaryPassword, prepareAccountPassword,
   ADMINS,
 } from "../auth.js";
+import { classIdFor, validPlacement } from "../classes.js";
 import type {
   User, Student, Teacher, Parent, Class, Subject,
 } from "../../shared/types.js";
@@ -39,6 +40,7 @@ router.get("/api/students", (req, res) => {
       ...s,
       user: publicUser(user),
       className: cls ? cls.name : "Unassigned",
+      requestedClassName: s.requestedClass ? `Grade ${s.requestedClass.grade}${s.requestedClass.section}` : undefined,
       parentName: parentUserObj ? parentUserObj.name : "No Parent Linked"
     };
   });
@@ -120,9 +122,46 @@ router.put("/api/students/:id", (req, res) => {
     classId: classId !== undefined ? classId : student.classId,
     parentId: parentId !== undefined ? parentId : student.parentId
   };
+  // Placing a student by hand settles any class request they are waiting on
+  if (student.placementStatus === "PENDING" && classId) {
+    db.students[studentIndex].placementStatus = "REASSIGNED";
+  }
 
   saveDB(db);
   res.json(db.students[studentIndex]);
+});
+
+// Class requests from sign-up. An admin approves the class the student
+// picked, or rejects it and assigns the student to another class.
+router.put("/api/students/:id/placement", (req, res) => {
+  const student = db.students.find(s => s.id === req.params.id);
+  if (!student) {
+    res.status(404).json({ error: "Student not found" });
+    return;
+  }
+  if (student.placementStatus !== "PENDING" || !student.requestedClass) {
+    res.status(400).json({ error: "This student has no class request waiting" });
+    return;
+  }
+  const { action, grade, section } = req.body || {};
+  if (action === "approve") {
+    student.classId = classIdFor(student.requestedClass.grade, student.requestedClass.section);
+    student.placementStatus = "APPROVED";
+  } else if (action === "reject") {
+    const place = validPlacement(grade, section);
+    if (!place) {
+      res.status(400).json({ error: "Choose the class to put this student in (Grade 9 to 12, section A to G)" });
+      return;
+    }
+    student.classId = classIdFor(place.grade, place.section);
+    student.placementStatus = "REASSIGNED";
+  } else {
+    res.status(400).json({ error: "Action must be approve or reject" });
+    return;
+  }
+  saveDB(db);
+  const cls = db.classes.find(c => c.id === student.classId);
+  res.json({ ...student, className: cls?.name });
 });
 
 router.delete("/api/students/:id", (req, res) => {

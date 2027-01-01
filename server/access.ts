@@ -64,7 +64,7 @@ export const PUBLIC_ROUTES = ["/api/auth/login", "/api/auth/signup", "/api/auth/
 // touches anything else fails loudly, so a gap shows up in testing.
 export const BASE_COLLECTIONS: CollectionName[] = ["users", "students", "parents"];
 export const COLLECTIONS_BY_AREA: Record<string, CollectionName[]> = {
-  auth: ["teachers", "classes"],
+  auth: ["teachers"],
   users: [],
   parents: [],
   stats: ["payments", "results", "teachers", "classes", "books"],
