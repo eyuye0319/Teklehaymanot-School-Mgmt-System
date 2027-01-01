@@ -1,7 +1,7 @@
 // src/components/Login.tsx
 import React, { useEffect, useState } from 'react';
 import {
-  ArrowRight, CalendarCheck, ChartNoAxesCombined, Check, ChevronDown, Eye, EyeOff, Globe,
+  ArrowRight, ChevronDown, Eye, EyeOff, Globe,
   GraduationCap, LockKeyhole, LogIn, Mail, ShieldCheck, ShieldAlert, Sparkles, UserRoundPlus,
   UsersRound, HelpCircle, School, Landmark, Users, UserSquare2,
 } from 'lucide-react';
@@ -92,12 +92,6 @@ export default function Login({ onLoginSuccess, onNavigateToSignup }: LoginProps
     }
   };
 
-  const features = [
-    { icon: CalendarCheck, label: t('login.featureAttendance') },
-    { icon: ChartNoAxesCombined, label: t('login.featureReports') },
-    { icon: ShieldCheck, label: t('login.featureSecure') },
-  ];
-
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#f6fafb] px-3 py-3 sm:px-7 sm:py-8 font-sans" id="tssms-login-root">
       <div className="login-ambient login-ambient-one" />
@@ -126,25 +120,12 @@ export default function Login({ onLoginSuccess, onNavigateToSignup }: LoginProps
           </div>
 
           <div className="relative z-10 mt-10 max-w-[670px] sm:mt-16 lg:mt-[62px]">
-            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#f8d64b]/25 bg-[#f8d64b]/10 px-4 py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#ffd32a] backdrop-blur-sm">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#ffd32a]" />
-              {t('login.portal')}
-            </div>
             <h1 className="max-w-[650px] text-[clamp(2.1rem,4vw,3.45rem)] font-extrabold leading-[1.08] tracking-[-0.045em]">
               {t('login.heroPre')}<span className="text-[#ffc400]">{t('login.heroHighlight')}</span>{t('login.heroPost')}
             </h1>
             <p className="mt-5 hidden max-w-[555px] text-[16px] font-medium leading-[1.65] text-emerald-50/90 sm:block sm:text-[18px]">
               {t('login.heroText')}
             </p>
-          </div>
-
-          <div className="relative z-10 mt-7 grid max-w-[500px] grid-cols-3 gap-3 sm:mt-8 sm:gap-4">
-            {features.map(({ icon: Icon, label }) => (
-              <div key={label} className="login-tile flex min-h-[104px] flex-col items-center justify-center rounded-[22px] border border-white/10 px-2 py-4 text-center">
-                <Icon className="mb-3 h-7 w-7 text-white" strokeWidth={2.3} />
-                <span className="text-[13px] font-bold leading-tight sm:text-[15px]">{label}</span>
-              </div>
-            ))}
           </div>
 
           {/* School photo along the bottom */}
@@ -155,10 +136,6 @@ export default function Login({ onLoginSuccess, onNavigateToSignup }: LoginProps
 
           <div className="relative z-10 mt-auto hidden items-end justify-between pt-32 lg:flex">
             <p className="text-[16px] font-semibold italic tracking-wide text-white/90">{t('login.motto')}</p>
-            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-100/75">
-              <span className="h-px w-8 bg-white/40" />
-              {t('login.tssmsPortal')}
-            </div>
           </div>
         </aside>
 
@@ -323,11 +300,6 @@ export default function Login({ onLoginSuccess, onNavigateToSignup }: LoginProps
               </div>
             </div>
           )}
-
-          <div className="relative z-10 mt-auto flex items-center justify-center gap-2 pt-8 text-[11px] font-medium text-slate-400">
-            <Check className="h-3.5 w-3.5 text-emerald-600" />
-            {t('login.footer')}
-          </div>
         </section>
       </section>
     </main>
