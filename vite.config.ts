@@ -20,17 +20,14 @@ export default defineConfig(() => {
     },
 
     server: {
-      server: {
-        hmr: process.env.DISABLE_HMR !== "true",
-
-        watch: process.env.DISABLE_HMR === "true" ? null : {},
-
-        proxy: {
-          "/api": {
-            target: "http://localhost:3000",
-            changeOrigin: true,
-            secure: false,
-          },
+      hmr: process.env.DISABLE_HMR !== "true",
+      watch: process.env.DISABLE_HMR === "true" ? null : {},
+      // When running `vite` on its own, send API calls to the Express server
+      proxy: {
+        "/api": {
+          target: "http://localhost:3000",
+          changeOrigin: true,
+          secure: false,
         },
       },
     },
