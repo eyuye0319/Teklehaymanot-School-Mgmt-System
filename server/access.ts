@@ -5,7 +5,7 @@
 
 import express from "express";
 import {
-  db, withData, hasChanges, persistChanges, type CollectionName,
+  db, withData, COLLECTIONS, hasChanges, persistChanges, type CollectionName,
   type AttendanceFilter,
 } from "./storage.js";
 import {
@@ -82,10 +82,13 @@ export const COLLECTIONS_BY_AREA: Record<string, CollectionName[]> = {
   payments: ["payments"],
   announcements: ["announcements"],
   timetable: ["timetables", "classes", "subjects", "teachers"],
+  // Backup export reads everything
+  admin: COLLECTIONS,
 };
 
 // Attendance is the largest collection, so only the needed slice is loaded
 export function attendanceNeeded(req: express.Request, area: string): AttendanceFilter | "none" {
+  if (area === "admin") return {}; // all attendance, for the backup
   if (area !== "attendance") return "none";
   if (req.method === "GET") {
     const q = req.query as Record<string, unknown>;

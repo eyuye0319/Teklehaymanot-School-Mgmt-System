@@ -192,6 +192,16 @@ async function sampleSchoolTests(A) {
   r = await call(A, "GET", "/api/teachers", null, owner);
   check("no password hashes ever leave the server", !r.text.includes("scrypt:") && !r.text.includes("ownerEnvPassword"));
 
+  section("Backup download");
+  r = await call(A, "GET", "/api/admin/backup", null, owner);
+  check("Super Admin downloads a backup of every collection", r.status === 200 && Object.keys(r.json.data).length === 16 && r.json.data.students.length === r.json.counts.students);
+  check("backup includes attendance", r.json.data.attendance.length > 0);
+  check("backup leaves out password hashes", !r.text.includes("scrypt:") && !r.text.includes('"password"'));
+  r = await call(A, "GET", "/api/admin/backup", null, schoolAdmin);
+  check("School Admin cannot download a backup", r.status === 403);
+  r = await call(A, "GET", "/api/admin/backup", null, teacher);
+  check("teacher cannot download a backup", r.status === 403);
+
   section("Failed sign-in limits");
   const ip = "203.0.113.7";
   for (let i = 0; i < 5; i++) await login(A, "teacher1@example.com", "wrong" + i, ip);
@@ -246,6 +256,8 @@ async function postgresTests(url) {
   ]);
   r = await call(A, "GET", "/api/students", null, owner);
   check("parallel edits to two students are both kept", r.text.includes("Edit A") && r.text.includes("Edit B"));
+  r = await call(B, "GET", "/api/admin/backup", null, owner);
+  check("backup from Postgres includes every collection and attendance", r.status === 200 && Object.keys(r.json.data).length === 16 && r.json.data.attendance.length > 0);
   r = await call(A, "POST", "/api/auth/change-password", { currentPassword: OWNER.password, newPassword: "Owner-New-456" }, owner);
   const C = await startServer(4113, env);
   check("owner's password change survives a cold start", (await login(C, OWNER.email, "Owner-New-456")).status === 200);

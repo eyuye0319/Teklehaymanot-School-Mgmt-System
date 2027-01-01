@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { 
   GraduationCap, Users, LayoutDashboard, Calendar, BookOpen, 
-  Landmark, Megaphone, FileText, Settings, UserSquare2, Shield, LogIn, ChevronRight, HelpCircle, KeyRound
+  Landmark, Megaphone, FileText, Settings, UserSquare2, Shield, LogIn, ChevronRight, HelpCircle, KeyRound, Download
 } from 'lucide-react';
 
 // Import Types
@@ -235,6 +235,25 @@ export default function App() {
       `New temporary password for ${name}:\n\n${body.temporaryPassword}\n\n` +
       'Share it with them now. It will not be shown again.'
     );
+  };
+
+  // Super Admin: download every record as a backup file
+  const handleDownloadBackup = async () => {
+    const res = await fetch('/api/admin/backup').catch(() => null);
+    if (!res || !res.ok) {
+      const body = res ? await res.json().catch(() => ({})) : {};
+      window.alert(body.error || 'Could not download the backup. Check your connection and try again.');
+      return;
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `tssms-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
   };
 
   // Any user: change your own password
@@ -601,6 +620,15 @@ export default function App() {
                   </span>
                 </div>
               </div>
+              {currentUserRole === 'SUPER_ADMIN' && (
+                <button
+                  onClick={handleDownloadBackup}
+                  title="Download a backup of all school data"
+                  className="text-slate-400 hover:text-brand-green-800 p-1.5 hover:bg-brand-green-50 rounded-lg transition-all cursor-pointer flex-shrink-0"
+                >
+                  <Download className="w-4 h-4" />
+                </button>
+              )}
               <button
                 onClick={handleChangePassword}
                 title="Change password"

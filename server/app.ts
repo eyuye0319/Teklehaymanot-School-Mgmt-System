@@ -11,6 +11,7 @@ import authRoutes from "./routes/auth.js";
 import peopleRoutes from "./routes/people.js";
 import academicsRoutes from "./routes/academics.js";
 import servicesRoutes from "./routes/services.js";
+import adminRoutes from "./routes/admin.js";
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -23,6 +24,7 @@ app.use(authRoutes);
 app.use(peopleRoutes);
 app.use(academicsRoutes);
 app.use(servicesRoutes);
+app.use(adminRoutes);
 
 // Setup Vite Dev Server / Static Assets
 async function startServer() {
