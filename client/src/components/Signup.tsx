@@ -5,16 +5,19 @@ import {
   UserPlus, Mail, Lock, User, ArrowLeft, ShieldCheck, 
   Sparkles, GraduationCap, Users, UserSquare2, School, Landmark, Phone, BookOpen
 } from 'lucide-react';
-import { User as UserType, Class, UserRole } from '../../../shared/types';
+import { User as UserType, UserRole } from '../../../shared/types';
 import { DEPARTMENTS } from '../departments';
+
+// Classes a student can choose: Grade 9 to 12, sections A to G
+const GRADES = [9, 10, 11, 12];
+const SECTIONS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
 
 interface SignupProps {
   onSignupSuccess: (user: UserType, token: string) => void;
   onNavigateToLogin: () => void;
-  classes: Class[];
 }
 
-export default function Signup({ onSignupSuccess, onNavigateToLogin, classes }: SignupProps) {
+export default function Signup({ onSignupSuccess, onNavigateToLogin }: SignupProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -28,7 +31,7 @@ export default function Signup({ onSignupSuccess, onNavigateToLogin, classes }: 
   const [dateOfBirth, setDateOfBirth] = useState('2010-01-01');
   const [gender, setGender] = useState('Male');
   const [address, setAddress] = useState('');
-  const [classId, setClassId] = useState('');
+  const [gradeSection, setGradeSection] = useState(''); // e.g. '10|B'
   const [phone, setPhone] = useState('');
 
   const handleRoleChange = (selectedRole: UserRole) => {
@@ -40,6 +43,10 @@ export default function Signup({ onSignupSuccess, onNavigateToLogin, classes }: 
     e.preventDefault();
     if (!name || !email || !password || !role) {
       setError('Please fill in all core fields (Name, Email, Password, Role).');
+      return;
+    }
+    if (role === 'STUDENT' && !gradeSection) {
+      setError('Please choose your class.');
       return;
     }
     if (role === 'TEACHER' && !specialization) {
@@ -56,7 +63,9 @@ export default function Signup({ onSignupSuccess, onNavigateToLogin, classes }: 
       extraDetails.dateOfBirth = dateOfBirth;
       extraDetails.gender = gender;
       extraDetails.address = address;
-      extraDetails.classId = classId || null;
+      const [grade, section] = gradeSection.split('|');
+      extraDetails.grade = Number(grade);
+      extraDetails.section = section;
     } else if (role === 'TEACHER') {
       extraDetails.specialization = specialization;
       extraDetails.workload = 12; // default
@@ -308,15 +317,21 @@ export default function Signup({ onSignupSuccess, onNavigateToLogin, classes }: 
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Assigned Stream / Homeroom</label>
+                        <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Class</label>
                         <select 
-                          value={classId}
-                          onChange={(e) => setClassId(e.target.value)}
-                          className="w-full bg-white border border-slate-200 focus:border-brand-green-600 focus:ring-1 focus:ring-brand-green-600 rounded-xl p-2.5 text-xs font-medium text-slate-900"
+                          required
+                          value={gradeSection}
+                          onChange={(e) => setGradeSection(e.target.value)}
+                          className="w-full bg-white border border-slate-200 focus:border-brand-green-600 focus:ring-1 focus:ring-brand-green-600 rounded-xl p-2.5 text-xs font-medium text-slate-900 cursor-pointer"
+                          id="signup-class"
                         >
-                          <option value="">Unassigned / Not Specified</option>
-                          {classes.map(cls => (
-                            <option key={cls.id} value={cls.id}>{cls.name} ({cls.academicYear})</option>
+                          <option value="" disabled>Choose your class</option>
+                          {GRADES.map(grade => (
+                            <optgroup key={grade} label={`Grade ${grade}`}>
+                              {SECTIONS.map(section => (
+                                <option key={section} value={`${grade}|${section}`}>Grade {grade}{section}</option>
+                              ))}
+                            </optgroup>
                           ))}
                         </select>
                       </div>

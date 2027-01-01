@@ -573,7 +573,6 @@ export default function App() {
         <Signup 
           onSignupSuccess={handleSignupSuccess}
           onNavigateToLogin={() => setAuthView('LOGIN')}
-          classes={classes}
         />
       );
     }
