@@ -1,4 +1,4 @@
-// server.ts
+// server/app.ts
 // Full-Stack Express Server with simulated persistent database for TSSMS
 
 import "dotenv/config";
@@ -18,7 +18,7 @@ import type {
   User, Student, Teacher, Parent, Class, Subject, Attendance, 
   Exam, Result, Assignment, Submission, Book, BorrowRecord, 
   Payment, Announcement, Timetable 
-} from "./shared/types.js";
+} from "../shared/types.js";
 
 const app = express();
 const PORT = process.env.PORT || 3000;

@@ -1,4 +1,4 @@
-// storage.ts
+// server/storage.ts
 // Data layer for TSSMS.
 //
 // With DATABASE_URL (or POSTGRES_URL) set, every record is a row in Postgres:
@@ -20,7 +20,7 @@ import type {
   User, Student, Teacher, Parent, Class, Subject, Attendance,
   Exam, Result, Assignment, Submission, Book, BorrowRecord,
   Payment, Announcement, Timetable
-} from "./shared/types.js";
+} from "../shared/types.js";
 
 export interface DatabaseSchema {
   users: User[];
@@ -56,7 +56,7 @@ export function emptyDB(): DatabaseSchema {
 // Local data file (git-ignored, so real records never reach the repository)
 const DB_PATH = path.join(process.cwd(), "data", "db.json");
 // Sample school, used only when SEED_DEMO_DATA=on
-const DEMO_DATA_PATH = path.join(process.cwd(), "src", "db", "demo_data.json");
+const DEMO_DATA_PATH = path.join(process.cwd(), "server", "data", "demo_data.json");
 
 function readDemoData(): DatabaseSchema | null {
   if (process.env.SEED_DEMO_DATA !== "on") return null;
