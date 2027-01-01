@@ -1,11 +1,11 @@
 // src/db/initial_data.ts
 // Robust pre-populated data for Teklehaymanot Secondary School Management System (TSSMS)
 
-import { 
+import type { 
   User, Student, Teacher, Parent, Class, Subject, Attendance, 
   Exam, Result, Assignment, Submission, Book, BorrowRecord, 
   Payment, Announcement, Timetable, DashboardStats 
-} from '../types';
+} from '../types.js';
 
 export const initialUsers: User[] = [
   // Super Admin

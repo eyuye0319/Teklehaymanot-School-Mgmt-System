@@ -5,21 +5,20 @@ import express from "express";
 import fs from "fs";
 import path from "path";
 import cors from "cors";
-import { createServer as createViteServer } from "vite";
 import { 
   initialUsers, initialTeachers, initialParents, initialClasses, 
   initialStudents, initialSubjects, initialAttendance, initialExams, 
   initialResults, initialAssignments, initialSubmissions, initialBooks, 
   initialBorrowRecords, initialPayments, initialAnnouncements, initialTimetable, 
   initialStats 
-} from "./src/db/initial_data";
+} from "./src/db/initial_data.js";
 
 
-import { 
+import type { 
   User, Student, Teacher, Parent, Class, Subject, Attendance, 
   Exam, Result, Assignment, Submission, Book, BorrowRecord, 
   Payment, Announcement, Timetable 
-} from "./src/types";
+} from "./src/types.js";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -966,6 +965,7 @@ app.post("/api/timetable", (req, res) => {
 // Setup Vite Dev Server / Static Assets
 async function startServer() {
   if (process.env.NODE_ENV !== "production") {
+    const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: "spa",
