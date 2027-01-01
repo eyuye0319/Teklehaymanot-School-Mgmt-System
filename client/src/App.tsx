@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { 
   GraduationCap, Users, LayoutDashboard, Calendar, BookOpen, 
-  Landmark, Megaphone, FileText, Settings, UserSquare2, Shield, LogIn, ChevronRight, HelpCircle, KeyRound, Download
+  Landmark, Megaphone, FileText, UserSquare2, Shield, LogIn, ChevronRight, HelpCircle, KeyRound, Download
 } from 'lucide-react';
 
 // Import Types
@@ -27,7 +27,6 @@ import LibraryModule from './components/LibraryModule';
 import AssignmentsModule from './components/AssignmentsModule';
 import AnnouncementsModule from './components/AnnouncementsModule';
 import TimetableModule from './components/TimetableModule';
-import DocPanel from './components/DocPanel';
 
 export default function App() {
   // 1. Core Dataset States
@@ -550,8 +549,7 @@ export default function App() {
       { id: 'library', label: 'Library Catalog', icon: BookOpen, roles: ['SUPER_ADMIN', 'SCHOOL_ADMIN', 'STUDENT'] },
       { id: 'finance', label: 'Financial Ledger', icon: Landmark, roles: ['SUPER_ADMIN', 'SCHOOL_ADMIN', 'PARENT'] },
       { id: 'announcements', label: 'Bulletin Board', icon: Megaphone, roles: ['SUPER_ADMIN', 'SCHOOL_ADMIN', 'TEACHER', 'STUDENT', 'PARENT'] },
-      { id: 'timetable', label: 'Lecture Timetables', icon: Calendar, roles: ['SUPER_ADMIN', 'SCHOOL_ADMIN', 'TEACHER', 'STUDENT'] },
-      { id: 'documentation', label: 'Portfolio Architecture', icon: Settings, roles: ['SUPER_ADMIN', 'SCHOOL_ADMIN', 'TEACHER', 'STUDENT', 'PARENT'] }
+      { id: 'timetable', label: 'Lecture Timetables', icon: Calendar, roles: ['SUPER_ADMIN', 'SCHOOL_ADMIN', 'TEACHER', 'STUDENT'] }
     ];
 
     return list.filter(item => item.roles.includes(currentUserRole));
@@ -802,22 +800,14 @@ export default function App() {
             />
           )}
 
-          {activePanel === 'documentation' && (
-            <DocPanel />
-          )}
-
         </main>
 
       </div>
 
       {/* Aesthetic compliance footer */}
       <footer className="bg-white border-t border-slate-200 py-4 mt-auto">
-        <div className="max-w-7xl mx-auto px-4 text-center text-[10px] text-slate-400 font-mono flex flex-col sm:flex-row items-center justify-between gap-2">
+        <div className="max-w-7xl mx-auto px-4 text-center text-[10px] text-slate-400 font-mono ">
           <p>© 2026 TEKLEHAYMANOT SECONDARY SCHOOL MANAGEMENT SYSTEM (TSSMS).</p>
-          <p className="flex items-center gap-1 bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-md">
-            <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span>
-            PORTFOLIO VERIFICATION COMPILED OK (NODE.JS EXPRESS FULL STACK)
-          </p>
         </div>
       </footer>
 
