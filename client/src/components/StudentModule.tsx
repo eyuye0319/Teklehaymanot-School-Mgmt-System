@@ -2,7 +2,8 @@
 import React, { useState } from 'react';
 import { 
   Plus, Search, GraduationCap, Trash2, Edit2, 
-  MapPin, Calendar, ClipboardList, UserSquare, Filter, KeyRound 
+  MapPin, Calendar, ClipboardList, UserSquare, Filter, KeyRound,
+  Check, X, Inbox
 } from 'lucide-react';
 import { Student, Class, Parent } from '../../../shared/types';
 
@@ -14,10 +15,110 @@ interface StudentModuleProps {
   onUpdateStudent: (id: string, data: any) => Promise<void>;
   onDeleteStudent: (id: string) => Promise<void>;
   onResetPassword: (userId: string, name: string) => Promise<void>;
+  onPlacement: (id: string, body: { action: 'approve' } | { action: 'reject'; grade: number; section: string }) => Promise<void>;
+}
+
+const GRADES = [9, 10, 11, 12];
+const SECTIONS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+
+// Students who picked a class at sign-up and are waiting for an admin.
+// Approve puts them in that class; Reject asks which class to use instead.
+function ClassRequests({ students, onPlacement }: {
+  students: Student[];
+  onPlacement: StudentModuleProps['onPlacement'];
+}) {
+  const pending = students.filter(s => s.placementStatus === 'PENDING');
+  const [rejecting, setRejecting] = useState<string | null>(null);
+  const [choice, setChoice] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const act = async (id: string, body: Parameters<StudentModuleProps['onPlacement']>[1]) => {
+    setBusy(id);
+    try { await onPlacement(id, body); } finally { setBusy(null); }
+    setRejecting(null);
+    setChoice('');
+  };
+
+  if (!pending.length) return null;
+
+  return (
+    <div id="class-requests" className="bg-white rounded-xl border border-amber-200 shadow-sm overflow-hidden">
+      <div className="px-5 py-3 bg-amber-50 border-b border-amber-200 flex items-center gap-2">
+        <Inbox className="w-4 h-4 text-amber-700" />
+        <h3 className="font-display font-bold text-slate-800 text-sm">Class requests</h3>
+        <span className="bg-amber-600 text-white text-[10px] font-bold rounded-full px-2 py-0.5">{pending.length}</span>
+        <span className="text-xs text-slate-500 ml-1 hidden sm:inline">New students waiting for you to confirm their class</span>
+      </div>
+      <ul className="divide-y divide-slate-100">
+        {pending.map(s => (
+          <li key={s.id} className="px-5 py-3 flex flex-col md:flex-row md:items-center gap-3 text-xs">
+            <div className="flex-1 min-w-0">
+              <p className="font-semibold text-slate-800 text-sm">{s.user?.name}</p>
+              <p className="text-slate-500">{s.user?.email} · {s.studentId}</p>
+            </div>
+            <div className="text-slate-600">
+              Asked for <span className="font-bold text-slate-900">{s.requestedClassName}</span>
+            </div>
+            {rejecting === s.id ? (
+              <form
+                className="flex items-center gap-2"
+                onSubmit={e => {
+                  e.preventDefault();
+                  const [g, sec] = choice.split('|');
+                  if (g && sec) act(s.id, { action: 'reject', grade: Number(g), section: sec });
+                }}
+              >
+                <select
+                  required
+                  autoFocus
+                  value={choice}
+                  onChange={e => setChoice(e.target.value)}
+                  aria-label="Class to assign"
+                  className="text-xs px-2 py-1.5 border border-slate-200 rounded-lg focus:outline-none focus:border-brand-green-600"
+                >
+                  <option value="">Assign to class…</option>
+                  {GRADES.map(g => (
+                    <optgroup key={g} label={`Grade ${g}`}>
+                      {SECTIONS.map(sec => (
+                        <option key={sec} value={`${g}|${sec}`}>Grade {g}{sec}</option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+                <button type="submit" disabled={!choice || busy === s.id} className="bg-brand-green-800 hover:bg-brand-green-900 disabled:opacity-50 text-white px-3 py-1.5 rounded-lg font-semibold">
+                  Assign
+                </button>
+                <button type="button" onClick={() => { setRejecting(null); setChoice(''); }} className="px-3 py-1.5 border border-slate-200 rounded-lg font-semibold hover:bg-slate-50">
+                  Cancel
+                </button>
+              </form>
+            ) : (
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => act(s.id, { action: 'approve' })}
+                  disabled={busy === s.id}
+                  className="bg-brand-green-600 hover:bg-brand-green-800 disabled:opacity-50 text-white px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1"
+                >
+                  <Check className="w-3.5 h-3.5" /> Approve
+                </button>
+                <button
+                  onClick={() => { setRejecting(s.id); setChoice(''); }}
+                  disabled={busy === s.id}
+                  className="bg-white hover:bg-red-50 text-red-600 border border-red-200 px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1"
+                >
+                  <X className="w-3.5 h-3.5" /> Reject
+                </button>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 export default function StudentModule({ 
-  students, classes, parents, onAddStudent, onUpdateStudent, onDeleteStudent, onResetPassword 
+  students, classes, parents, onAddStudent, onUpdateStudent, onDeleteStudent, onResetPassword, onPlacement
 }: StudentModuleProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedClassId, setSelectedClassId] = useState('ALL');
@@ -140,6 +241,8 @@ export default function StudentModule({
           <Plus className="w-4 h-4" /> Enroll New Student
         </button>
       </div>
+
+      <ClassRequests students={students} onPlacement={onPlacement} />
 
       {/* Enroll Form Card */}
       {showAddForm && (
@@ -316,9 +419,15 @@ export default function StudentModule({
                     </td>
                     <td className="p-4 text-slate-500 font-mono">{s.user?.email}</td>
                     <td className="p-4">
-                      <span className="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-md font-medium text-[11px]">
-                        {s.className}
-                      </span>
+                      {s.placementStatus === 'PENDING' ? (
+                        <span title="Waiting for an admin to approve this class" className="inline-block whitespace-nowrap bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-1 rounded-md font-medium text-[11px]">
+                          {s.requestedClassName} · pending
+                        </span>
+                      ) : (
+                        <span className="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-md font-medium text-[11px]">
+                          {s.className}
+                        </span>
+                      )}
                     </td>
                     <td className="p-4 text-slate-600 font-medium">{s.parentName}</td>
                     <td className="p-4 text-slate-500">

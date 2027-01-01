@@ -29,6 +29,7 @@ interface DashboardProps {
   borrowRecords: BorrowRecord[];
   announcements: Announcement[];
   loggedStudentId: string;
+  onOpenPanel?: (panel: string) => void;
 }
 
 function StatCard({ label, value, note, icon, tone }: {
@@ -83,8 +84,9 @@ const money = (n: number) => `${Math.round(n).toLocaleString()} ETB`;
 // Admins and teachers: school-wide overview
 // ---------------------------------------------------------------------------
 
-function SchoolDashboard({ role, userName, stats, announcements }: DashboardProps) {
+function SchoolDashboard({ role, userName, stats, announcements, students, onOpenPanel }: DashboardProps) {
   const isAdmin = role === 'SUPER_ADMIN' || role === 'SCHOOL_ADMIN';
+  const pendingRequests = isAdmin ? students.filter(s => s.placementStatus === 'PENDING').length : 0;
   const hasAttendance = stats.attendanceTrend.length > 0;
   const hasFees = stats.monthlyRevenue.some(m => m.collected > 0 || m.target > 0);
 
@@ -96,6 +98,20 @@ function SchoolDashboard({ role, userName, stats, announcements }: DashboardProp
           ? "An overview of Teklehaymanot Secondary School's students, staff, attendance and fees."
           : "An overview of Teklehaymanot Secondary School's students, classes and attendance."}
       />
+
+      {pendingRequests > 0 && (
+        <div id="dashboard-class-requests" className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p className="text-sm text-amber-800">
+            <strong>{pendingRequests} new student{pendingRequests === 1 ? '' : 's'}</strong> {pendingRequests === 1 ? 'is' : 'are'} waiting for you to approve their class.
+          </p>
+          <button
+            onClick={() => onOpenPanel?.('students')}
+            className="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg text-xs font-semibold self-start sm:self-auto"
+          >
+            Review requests
+          </button>
+        </div>
+      )}
 
       <div className={`grid grid-cols-1 sm:grid-cols-2 ${isAdmin ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-4`}>
         <StatCard
@@ -206,6 +222,7 @@ function PersonalDashboard(props: DashboardProps) {
   }
 
   const name = student.user?.name || 'your child';
+  const className = student.classId ? student.className : '';
   const today = new Date().toISOString().slice(0, 10);
 
   const myResults = results.filter(r => r.studentId === student.id);
@@ -230,9 +247,15 @@ function PersonalDashboard(props: DashboardProps) {
       <Banner
         title={`Welcome, ${userName}`}
         subtitle={role === 'PARENT'
-          ? `Here is how ${name}${student.className ? ` (${student.className})` : ''} is doing.`
-          : `Your overview${student.className ? ` for ${student.className}` : ''}.`}
+          ? `Here is how ${name}${className ? ` (${className})` : ''} is doing.`
+          : `Your overview${className ? ` for ${className}` : ''}.`}
       />
+
+      {student.placementStatus === 'PENDING' && (
+        <div id="placement-pending" role="status" className="bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-4 text-sm">
+          {role === 'PARENT' ? `${name}'s` : 'Your'} request to join <strong>{student.requestedClassName}</strong> is waiting for the school office to approve it.
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard

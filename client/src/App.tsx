@@ -316,6 +316,19 @@ export default function App() {
     }
   };
 
+  const handlePlacement = async (id: string, body: any) => {
+    try {
+      const res = await fetch(`/api/students/${id}/placement`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (res.ok) fetchAllData(); else await reportSaveError(res);
+    } catch (e) {
+      reportNetworkError();
+    }
+  };
+
   const handleDeleteStudent = async (id: string) => {
     try {
       const res = await fetch(`/api/students/${id}`, { method: 'DELETE' });
@@ -695,6 +708,7 @@ export default function App() {
               borrowRecords={borrowRecords}
               announcements={announcements}
               loggedStudentId={loggedStudentId}
+              onOpenPanel={setActivePanel}
             />
           )}
 
@@ -707,6 +721,7 @@ export default function App() {
               onUpdateStudent={handleUpdateStudent} 
               onDeleteStudent={handleDeleteStudent} 
               onResetPassword={handleResetPassword}
+              onPlacement={handlePlacement}
             />
           )}
 

@@ -334,6 +334,7 @@ export default function Signup({ onSignupSuccess, onNavigateToLogin }: SignupPro
                             </optgroup>
                           ))}
                         </select>
+                        <p className="text-[10px] text-slate-400 mt-1">The school office will confirm your class.</p>
                       </div>
                       <div>
                         <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Physical Residential Address</label>
