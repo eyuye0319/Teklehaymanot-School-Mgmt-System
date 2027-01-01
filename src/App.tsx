@@ -87,8 +87,9 @@ export default function App() {
         setLoggedStudentId(std.id);
         localStorage.setItem('tssms_student_id', std.id);
       } else {
-        setLoggedStudentId('s-1');
-        localStorage.setItem('tssms_student_id', 's-1');
+        const own = currentStudents[0]?.id || 's-1';
+        setLoggedStudentId(own);
+        localStorage.setItem('tssms_student_id', own);
       }
     } else if (user.role === 'PARENT') {
       const parent = currentParents.find(p => p.userId === user.id || p.user?.id === user.id || p.user?.email.toLowerCase() === user.email.toLowerCase());
@@ -98,12 +99,14 @@ export default function App() {
           setLoggedStudentId(std.id);
           localStorage.setItem('tssms_student_id', std.id);
         } else {
-          setLoggedStudentId('s-1');
-          localStorage.setItem('tssms_student_id', 's-1');
+          const own = currentStudents[0]?.id || 's-1';
+          setLoggedStudentId(own);
+          localStorage.setItem('tssms_student_id', own);
         }
       } else {
-        setLoggedStudentId('s-1');
-        localStorage.setItem('tssms_student_id', 's-1');
+        const own = currentStudents[0]?.id || 's-1';
+        setLoggedStudentId(own);
+        localStorage.setItem('tssms_student_id', own);
       }
     } else {
       setLoggedStudentId('s-1');
@@ -212,6 +215,19 @@ export default function App() {
   }, []);
 
   // 3. API Action Triggers
+
+  // After an admin creates an account, show its sign-in details or the error
+  const showAccountResult = async (res: Response, email: string) => {
+    const body = await res.clone().json().catch(() => ({}));
+    if (!res.ok) {
+      window.alert(body.error || 'Could not create the account.');
+    } else if (body.temporaryPassword) {
+      window.alert(
+        `Account created.\n\nEmail: ${email}\nTemporary password: ${body.temporaryPassword}\n\n` +
+        'Share this password with the account holder now. It will not be shown again.'
+      );
+    }
+  };
   const handleAddStudent = async (data: any) => {
     try {
       const res = await fetch('/api/students', {
@@ -219,6 +235,7 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
       });
+      await showAccountResult(res, data.email);
       if (res.ok) fetchAllData();
     } catch (e) {
       // Offline fallback
@@ -283,6 +300,7 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
       });
+      await showAccountResult(res, data.email);
       if (res.ok) fetchAllData();
     } catch (e) {
       const newT: Teacher = {

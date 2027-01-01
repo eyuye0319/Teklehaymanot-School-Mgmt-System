@@ -253,6 +253,65 @@ function ensureOwnerAdmin() {
   }
 }
 
+// Students a signed-in student or parent is linked to; null means "all" (staff)
+function linkedStudentIds(user: User): Set<string> | null {
+  if (user.role === "STUDENT") {
+    return new Set(db.students.filter(s => s.userId === user.id).map(s => s.id));
+  }
+  if (user.role === "PARENT") {
+    const parentIds = new Set(db.parents.filter(p => p.userId === user.id).map(p => p.id));
+    return new Set(db.students.filter(s => s.parentId && parentIds.has(s.parentId)).map(s => s.id));
+  }
+  return null;
+}
+
+// List endpoints whose rows belong to one student, and how to find that student
+const STUDENT_SCOPED_LISTS: Record<string, (row: any) => string | undefined> = {
+  "/api/students": row => row.id,
+  "/api/attendance": row => row.studentId,
+  "/api/results": row => row.studentId,
+  "/api/submissions": row => row.studentId,
+  "/api/borrow": row => row.studentId,
+  "/api/payments": row => row.studentId,
+};
+
+// Write routes where a student or parent may only act on their own records
+function ownsWriteTarget(method: string, fullPath: string, body: any, linked: Set<string>): boolean {
+  if (method === "POST" && (fullPath === "/api/submissions" || fullPath === "/api/borrow")) {
+    return linked.has(body?.studentId);
+  }
+  let m = fullPath.match(/^\/api\/borrow\/([^/]+)\/return$/);
+  if (method === "PUT" && m) {
+    const record = db.borrowRecords.find(b => b.id === m![1]);
+    return Boolean(record && linked.has(record.studentId));
+  }
+  m = fullPath.match(/^\/api\/payments\/([^/]+)\/pay$/);
+  if (method === "PUT" && m) {
+    const payment = db.payments.find(p => p.id === m![1]);
+    return Boolean(payment && linked.has(payment.studentId));
+  }
+  return true;
+}
+
+function temporaryPassword(): string {
+  return crypto.randomBytes(9).toString("base64url"); // 12 characters
+}
+
+// For accounts an admin creates: use the given password, or generate one
+function prepareAccountPassword(email: string, password: unknown):
+  { password: string; generated: boolean } | { error: string; status: number } {
+  if (db.users.some(u => u.email.toLowerCase() === email.toLowerCase())) {
+    return { error: "A user with this email already exists", status: 409 };
+  }
+  if (password === undefined || password === null || password === "") {
+    return { password: temporaryPassword(), generated: true };
+  }
+  if (typeof password !== "string" || password.length < 8) {
+    return { error: "Password must be at least 8 characters", status: 400 };
+  }
+  return { password, generated: false };
+}
+
 // Demo accounts (password-less seed users) can be turned off in production
 const demoAccountsEnabled = process.env.DEMO_ACCOUNTS !== "off";
 
@@ -316,6 +375,25 @@ app.use("/api", async (req, res, next) => {
       if (!allowed.includes(user.role)) {
         res.status(403).json({ error: "Your role is not allowed to do this" });
         return;
+      }
+    }
+
+    const linked = linkedStudentIds(user);
+    if (linked && req.method !== "GET" && !ownsWriteTarget(req.method, fullPath, req.body, linked)) {
+      res.status(403).json({ error: "You can only do this for your own records" });
+      return;
+    }
+
+    // Limit list responses to what this user may see
+    if (req.method === "GET") {
+      const hideAll = user.role === "TEACHER" && fullPath === "/api/payments";
+      const studentOf = STUDENT_SCOPED_LISTS[fullPath];
+      if (hideAll || (linked && studentOf)) {
+        const sendJson = res.json.bind(res);
+        res.json = ((body: any) => {
+          if (!Array.isArray(body) || res.statusCode >= 400) return sendJson(body);
+          return sendJson(hideAll ? [] : body.filter(row => linked!.has(studentOf(row) as string)));
+        }) as any;
       }
     }
     next();
@@ -500,9 +578,14 @@ app.get("/api/students", (req, res) => {
 });
 
 app.post("/api/students", (req, res) => {
-  const { name, email, dateOfBirth, gender, address, classId, parentId } = req.body;
+  const { password, name, email, dateOfBirth, gender, address, classId, parentId } = req.body;
   if (!name || !email) {
     res.status(400).json({ error: "Name and Email are required" });
+    return;
+  }
+  const account = prepareAccountPassword(String(email), password);
+  if ("error" in account) {
+    res.status(account.status).json({ error: account.error });
     return;
   }
 
@@ -515,6 +598,7 @@ app.post("/api/students", (req, res) => {
     role: "STUDENT",
     createdAt: new Date().toISOString()
   };
+  (newUser as any).password = hashPassword(account.password);
 
   // Generate Unique Student ID: TSS/2026/000X
   const currentCount = db.students.length + 1;
@@ -537,7 +621,7 @@ app.post("/api/students", (req, res) => {
   db.students.push(newStudent);
   saveDB(db);
 
-  res.status(201).json({ ...newStudent, user: newUser });
+  res.status(201).json({ ...newStudent, user: publicUser(newUser), temporaryPassword: account.generated ? account.password : undefined });
 });
 
 app.put("/api/students/:id", (req, res) => {
@@ -601,9 +685,14 @@ app.get("/api/teachers", (req, res) => {
 });
 
 app.post("/api/teachers", (req, res) => {
-  const { name, email, specialization, workload, bio } = req.body;
+  const { password, name, email, specialization, workload, bio } = req.body;
   if (!name || !email) {
     res.status(400).json({ error: "Name and Email are required" });
+    return;
+  }
+  const account = prepareAccountPassword(String(email), password);
+  if ("error" in account) {
+    res.status(account.status).json({ error: account.error });
     return;
   }
 
@@ -615,6 +704,7 @@ app.post("/api/teachers", (req, res) => {
     role: "TEACHER",
     createdAt: new Date().toISOString()
   };
+  (newUser as any).password = hashPassword(account.password);
 
   const newTeacher: Teacher = {
     id: `t-${Date.now()}`,
@@ -629,7 +719,7 @@ app.post("/api/teachers", (req, res) => {
   db.teachers.push(newTeacher);
   saveDB(db);
 
-  res.status(201).json({ ...newTeacher, user: newUser });
+  res.status(201).json({ ...newTeacher, user: publicUser(newUser), temporaryPassword: account.generated ? account.password : undefined });
 });
 
 // 5. Classes Management API
