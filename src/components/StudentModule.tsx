@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { 
   Plus, Search, GraduationCap, Trash2, Edit2, 
-  MapPin, Calendar, ClipboardList, UserSquare, Filter 
+  MapPin, Calendar, ClipboardList, UserSquare, Filter, KeyRound 
 } from 'lucide-react';
 import { Student, Class, Parent } from '../types';
 
@@ -13,10 +13,11 @@ interface StudentModuleProps {
   onAddStudent: (data: any) => Promise<void>;
   onUpdateStudent: (id: string, data: any) => Promise<void>;
   onDeleteStudent: (id: string) => Promise<void>;
+  onResetPassword: (userId: string, name: string) => Promise<void>;
 }
 
 export default function StudentModule({ 
-  students, classes, parents, onAddStudent, onUpdateStudent, onDeleteStudent 
+  students, classes, parents, onAddStudent, onUpdateStudent, onDeleteStudent, onResetPassword 
 }: StudentModuleProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedClassId, setSelectedClassId] = useState('ALL');
@@ -340,6 +341,13 @@ export default function StudentModule({
                           className="p-1.5 text-slate-500 hover:text-brand-green-800 hover:bg-slate-100 rounded"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => onResetPassword(s.userId, s.user?.name || 'this student')}
+                          title="Reset password"
+                          className="p-1.5 text-slate-500 hover:text-amber-700 hover:bg-amber-50 rounded"
+                        >
+                          <KeyRound className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => { if (confirm(`Are you sure you want to delete ${s.user?.name}?`)) onDeleteStudent(s.id); }}

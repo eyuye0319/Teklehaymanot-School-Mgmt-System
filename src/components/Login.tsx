@@ -207,7 +207,16 @@ export default function Login({ onLoginSuccess, onNavigateToSignup }: LoginProps
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-widest">School Password</label>
-                  <a href="#" className="text-[10px] font-bold text-brand-green-800 hover:underline">Forgot password?</a>
+                  <a
+                    href="#"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      window.alert('Please contact the school office. An administrator can reset your password and give you a new temporary one.');
+                    }}
+                    className="text-[10px] font-bold text-brand-green-800 hover:underline"
+                  >
+                    Forgot password?
+                  </a>
                 </div>
                 <div className="relative">
                   <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />

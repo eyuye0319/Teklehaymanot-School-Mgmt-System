@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { 
   GraduationCap, Users, LayoutDashboard, Calendar, BookOpen, 
-  Landmark, Megaphone, FileText, Settings, UserSquare2, Shield, LogIn, ChevronRight, HelpCircle
+  Landmark, Megaphone, FileText, Settings, UserSquare2, Shield, LogIn, ChevronRight, HelpCircle, KeyRound
 } from 'lucide-react';
 
 // Import Types
@@ -215,6 +215,40 @@ export default function App() {
   }, []);
 
   // 3. API Action Triggers
+
+  // Admin: reset another user's password and show the new temporary one
+  const handleResetPassword = async (userId: string, name: string) => {
+    if (!window.confirm(`Reset the password for ${name}? Their current password will stop working.`)) return;
+    const res = await fetch(`/api/users/${userId}/password`, { method: 'PUT' });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      window.alert(body.error || 'Could not reset the password.');
+      return;
+    }
+    window.alert(
+      `New temporary password for ${name}:\n\n${body.temporaryPassword}\n\n` +
+      'Share it with them now. It will not be shown again.'
+    );
+  };
+
+  // Any user: change your own password
+  const handleChangePassword = async () => {
+    const currentPassword = window.prompt('Enter your current password:');
+    if (!currentPassword) return;
+    const newPassword = window.prompt('Enter a new password (at least 8 characters):');
+    if (!newPassword) return;
+    if (window.prompt('Type the new password again:') !== newPassword) {
+      window.alert('The two new passwords do not match.');
+      return;
+    }
+    const res = await fetch('/api/auth/change-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ currentPassword, newPassword })
+    });
+    const body = await res.json().catch(() => ({}));
+    window.alert(res.ok ? 'Your password has been changed.' : body.error || 'Could not change the password.');
+  };
 
   // After an admin creates an account, show its sign-in details or the error
   const showAccountResult = async (res: Response, email: string) => {
@@ -761,6 +795,13 @@ export default function App() {
                   </span>
                 </div>
               </div>
+              <button
+                onClick={handleChangePassword}
+                title="Change password"
+                className="text-slate-400 hover:text-amber-700 p-1.5 hover:bg-amber-50 rounded-lg transition-all cursor-pointer flex-shrink-0"
+              >
+                <KeyRound className="w-4 h-4" />
+              </button>
               <button 
                 onClick={handleLogout}
                 title="Log Out from TSSMS"
@@ -815,6 +856,7 @@ export default function App() {
               onAddStudent={handleAddStudent} 
               onUpdateStudent={handleUpdateStudent} 
               onDeleteStudent={handleDeleteStudent} 
+              onResetPassword={handleResetPassword}
             />
           )}
 
@@ -822,6 +864,7 @@ export default function App() {
             <TeacherModule 
               teachers={teachers} 
               onAddTeacher={handleAddTeacher} 
+              onResetPassword={handleResetPassword}
             />
           )}
 

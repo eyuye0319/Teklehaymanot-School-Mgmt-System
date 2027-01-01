@@ -1,14 +1,15 @@
 // src/components/TeacherModule.tsx
 import React, { useState } from 'react';
-import { Plus, Search, Contact, GraduationCap, ArrowUpRight, BookOpen, UserCheck } from 'lucide-react';
+import { Plus, Search, Contact, GraduationCap, ArrowUpRight, BookOpen, UserCheck, KeyRound } from 'lucide-react';
 import { Teacher } from '../types';
 
 interface TeacherModuleProps {
   teachers: Teacher[];
   onAddTeacher: (data: any) => Promise<void>;
+  onResetPassword: (userId: string, name: string) => Promise<void>;
 }
 
-export default function TeacherModule({ teachers, onAddTeacher }: TeacherModuleProps) {
+export default function TeacherModule({ teachers, onAddTeacher, onResetPassword }: TeacherModuleProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
   
@@ -203,8 +204,15 @@ export default function TeacherModule({ teachers, onAddTeacher }: TeacherModuleP
                   <BookOpen className="w-3.5 h-3.5" />
                   <span>Workload Load: <strong className="text-slate-700">{t.workload} hrs/wk</strong></span>
                 </div>
-                <div className="flex items-center gap-1 text-slate-400 font-mono text-[10px]">
+                <div className="flex items-center gap-2 text-slate-400 font-mono text-[10px]">
                   <span>{t.user?.email}</span>
+                  <button
+                    onClick={() => onResetPassword(t.userId, t.user?.name || 'this teacher')}
+                    title="Reset password"
+                    className="p-1 text-slate-500 hover:text-amber-700 hover:bg-amber-50 rounded"
+                  >
+                    <KeyRound className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               </div>
             </div>

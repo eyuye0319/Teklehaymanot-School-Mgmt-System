@@ -70,7 +70,7 @@ function verifyPassword(user: User, password: string): boolean {
 // Never send stored password data to the client
 function publicUser<T extends User | undefined | null>(user: T): T {
   if (!user) return user;
-  const { password, ...rest } = user as any;
+  const { password, ownerEnvPassword, ...rest } = user as any;
   return rest as T;
 }
 
@@ -244,11 +244,21 @@ function ensureOwnerAdmin() {
       createdAt: new Date().toISOString(),
     };
     (admin as any).password = hashPassword(password);
+    (admin as any).ownerEnvPassword = hashPassword(password);
     db.users.push(admin);
     saveDB(db);
-  } else if (existing.role !== "SUPER_ADMIN" || !verifyPassword(existing, password)) {
+    return;
+  }
+  // Re-apply ADMIN_PASSWORD only when that setting changed, so a password
+  // changed inside the app is not overwritten on every cold start.
+  const envRecorded = (existing as any).ownerEnvPassword as string | undefined;
+  const envChanged = !envRecorded || !verifyPassword({ ...existing, password: envRecorded } as any, password);
+  if (existing.role !== "SUPER_ADMIN" || envChanged) {
     existing.role = "SUPER_ADMIN";
-    (existing as any).password = hashPassword(password);
+    if (envChanged) {
+      (existing as any).password = hashPassword(password);
+      (existing as any).ownerEnvPassword = hashPassword(password);
+    }
     saveDB(db);
   }
 }
@@ -330,6 +340,7 @@ const WRITE_PERMISSIONS: [string, RegExp, string[]][] = [
   ["POST", /^\/api\/borrow$/, [...ADMINS, "STUDENT"]],
   ["PUT", /^\/api\/borrow\/[^/]+\/return$/, [...ADMINS, "STUDENT"]],
   ["PUT", /^\/api\/payments\/[^/]+\/pay$/, [...ADMINS, "PARENT"]],
+  ["POST", /^\/api\/auth\/change-password$/, [...STAFF, "STUDENT", "PARENT"]],
 ];
 
 const PUBLIC_ROUTES = ["/api/auth/login", "/api/auth/signup", "/api/auth/config"];
@@ -401,6 +412,41 @@ app.use("/api", async (req, res, next) => {
     console.error(error);
     res.status(503).json({ error: "Storage is unavailable, please try again" });
   }
+});
+
+// Change your own password
+app.post("/api/auth/change-password", (req, res) => {
+  const user = (req as any).user as User;
+  const { currentPassword, newPassword } = req.body || {};
+  if (typeof currentPassword !== "string" || !verifyPassword(user, currentPassword)) {
+    res.status(400).json({ error: "Current password is incorrect" });
+    return;
+  }
+  if (typeof newPassword !== "string" || newPassword.length < 8) {
+    res.status(400).json({ error: "New password must be at least 8 characters" });
+    return;
+  }
+  (user as any).password = hashPassword(newPassword);
+  saveDB(db);
+  res.json({ message: "Password changed" });
+});
+
+// Admin resets another user's password to a new temporary one
+app.put("/api/users/:id/password", (req, res) => {
+  const admin = (req as any).user as User;
+  const target = db.users.find(u => u.id === req.params.id);
+  if (!target) {
+    res.status(404).json({ error: "User not found" });
+    return;
+  }
+  if (ADMINS.includes(target.role) && admin.role !== "SUPER_ADMIN") {
+    res.status(403).json({ error: "Only a Super Admin can reset an admin's password" });
+    return;
+  }
+  const temp = temporaryPassword();
+  (target as any).password = hashPassword(temp);
+  saveDB(db);
+  res.json({ user: publicUser(target), temporaryPassword: temp });
 });
 
 app.get("/api/auth/config", (req, res) => {
