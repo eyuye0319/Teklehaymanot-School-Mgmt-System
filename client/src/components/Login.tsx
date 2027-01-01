@@ -2,8 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   ArrowRight, ChevronDown, Eye, EyeOff, Globe,
-  GraduationCap, LockKeyhole, LogIn, Mail, ShieldCheck, ShieldAlert, Sparkles, UserRoundPlus,
-  UsersRound, HelpCircle, School, Landmark, Users, UserSquare2,
+  GraduationCap, LockKeyhole, Mail, ShieldAlert, HelpCircle, School, Landmark, Users, UserSquare2,
 } from 'lucide-react';
 import { User } from '../../../shared/types';
 import { useLang, Lang } from '../i18n';
@@ -141,59 +140,42 @@ export default function Login({ onLoginSuccess, onNavigateToSignup }: LoginProps
 
         {/* Right: sign-in form */}
         <section className="relative flex flex-col bg-white px-6 py-8 sm:px-12 sm:py-10 lg:px-[11%]">
-          <div className="pointer-events-none absolute right-0 top-[22%] h-56 w-40 opacity-[0.055]">
-            <div className="h-full w-full rounded-l-full border-[18px] border-emerald-600" />
-          </div>
 
           <div className="relative z-10 flex justify-end">
             <LanguagePicker />
           </div>
 
-          <div className="relative z-10 mt-6 sm:mt-8">
-            <div className="mb-3 flex h-[70px] w-[70px] items-center justify-center rounded-full bg-gradient-to-br from-emerald-100 to-emerald-50 text-emerald-700">
-              <UsersRound className="h-9 w-9 fill-emerald-700/10" strokeWidth={2.2} />
-            </div>
-            <h2 className="text-[34px] font-extrabold leading-tight tracking-[-0.045em] text-slate-950 sm:text-[42px]">
+          <div className="relative z-10 mx-auto mt-10 w-full max-w-[440px] sm:mt-14 lg:mt-16">
+            <h2 className="text-[30px] font-extrabold leading-tight tracking-[-0.03em] text-slate-950 sm:text-[36px]">
               {t('login.titleA')}<span className="text-[#087b49]">{t('login.titleB')}</span>
             </h2>
-            <p className="mt-2 max-w-[520px] text-[15px] leading-[1.55] text-slate-500 sm:text-[16px]">{t('login.subtitle')}</p>
-          </div>
+            <p className="mt-2 text-[15px] leading-[1.6] text-slate-500">{t('login.subtitle')}</p>
 
-          <form onSubmit={handleSubmit} className="relative z-10 mt-8 space-y-6" noValidate>
-            <div>
-              <label htmlFor="login-email-input" className="mb-2 block text-[13px] font-extrabold uppercase tracking-[0.09em] text-slate-600">
-                {t('login.email')} <span className="text-red-500">*</span>
-              </label>
-              <div className="flex items-center gap-3 sm:gap-4">
-                <div className="login-field-icon"><Mail className="h-6 w-6" strokeWidth={2.3} /></div>
-                <input
-                  id="login-email-input"
-                  type="email"
-                  autoComplete="username"
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
-                  placeholder={t('login.emailPlaceholder')}
-                  className="login-input"
-                />
-              </div>
-            </div>
-
-            <div>
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3">
-                <label htmlFor="login-password-input" className="block text-[13px] font-extrabold uppercase tracking-[0.09em] text-slate-600">
-                  {t('login.password')} <span className="text-red-500">*</span>
+            <form onSubmit={handleSubmit} className="mt-8 space-y-5" noValidate>
+              <div>
+                <label htmlFor="login-email-input" className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  {t('login.email')}
                 </label>
-                <button
-                  type="button"
-                  onClick={() => { setError(null); setNotice(t('login.forgotHelp')); }}
-                  className="text-[13px] font-bold text-[#087344] transition hover:text-emerald-900 hover:underline"
-                >
-                  {t('login.forgot')} <span aria-hidden="true">→</span>
-                </button>
+                <div className="relative">
+                  <Mail className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+                  <input
+                    id="login-email-input"
+                    type="email"
+                    autoComplete="username"
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    placeholder={t('login.emailPlaceholder')}
+                    className="login-input pl-12"
+                  />
+                </div>
               </div>
-              <div className="flex items-center gap-3 sm:gap-4">
-                <div className="login-field-icon"><LockKeyhole className="h-6 w-6" strokeWidth={2.3} /></div>
-                <div className="relative min-w-0 flex-1">
+
+              <div>
+                <label htmlFor="login-password-input" className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  {t('login.password')}
+                </label>
+                <div className="relative">
+                  <LockKeyhole className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
                   <input
                     id="login-password-input"
                     type={showPassword ? 'text' : 'password'}
@@ -201,77 +183,62 @@ export default function Login({ onLoginSuccess, onNavigateToSignup }: LoginProps
                     value={password}
                     onChange={e => setPassword(e.target.value)}
                     placeholder={t('login.passwordPlaceholder')}
-                    className="login-input pr-14"
+                    className="login-input pl-12 pr-12"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(v => !v)}
                     aria-label={showPassword ? t('login.hidePassword') : t('login.showPassword')}
-                    className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-slate-500 transition hover:text-emerald-700"
+                    className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-slate-400 transition hover:text-emerald-700"
                   >
                     {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                   </button>
                 </div>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              id="login-submit-button"
-              className="group flex h-[64px] w-full items-center justify-center gap-3 rounded-[17px] bg-gradient-to-r from-[#00743e] via-[#078746] to-[#4caf25] px-5 text-[15px] font-extrabold uppercase tracking-[0.025em] text-white shadow-[0_12px_24px_rgba(0,125,65,0.22)] transition duration-200 hover:-translate-y-0.5 hover:brightness-105 hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-emerald-200 disabled:cursor-wait disabled:opacity-70 sm:text-[16px] cursor-pointer"
-            >
-              <LogIn className="h-5 w-5" />
-              {loading ? t('login.signingIn') : t('login.submit')}
-              <ArrowRight className="h-5 w-5 transition group-hover:translate-x-1" />
-            </button>
-
-            {error && (
-              <div role="alert" className="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-                <ShieldAlert className="mt-0.5 h-4 w-4 flex-shrink-0 text-rose-600" />
-                <div>
-                  <p className="font-semibold">{t('login.alert')}</p>
-                  <p className="mt-0.5 text-rose-700/90">{error}</p>
+                <div className="mt-2 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => { setError(null); setNotice(t('login.forgotHelp')); }}
+                    className="text-sm font-semibold text-[#087344] transition hover:text-emerald-900 hover:underline"
+                  >
+                    {t('login.forgot')}
+                  </button>
                 </div>
               </div>
-            )}
-            {notice && (
-              <p role="status" className="rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
-                {notice}
-              </p>
-            )}
-          </form>
 
-          <div className="relative z-10 my-6 flex items-center gap-4">
-            <div className="h-px flex-1 bg-slate-200" />
-            <span className="text-[13px] font-bold text-slate-400">{t('login.or')}</span>
-            <div className="h-px flex-1 bg-slate-200" />
-          </div>
+              {error && (
+                <div role="alert" className="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+                  <ShieldAlert className="mt-0.5 h-4 w-4 flex-shrink-0 text-rose-600" />
+                  <p>{error}</p>
+                </div>
+              )}
+              {notice && (
+                <p role="status" className="rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                  {notice}
+                </p>
+              )}
 
-          <button
-            type="button"
-            onClick={onNavigateToSignup}
-            id="login-goto-signup"
-            className="relative z-10 flex h-[54px] w-full items-center justify-center gap-3 rounded-[16px] border border-emerald-500 bg-gradient-to-r from-emerald-50/70 to-white px-4 text-[15px] font-extrabold text-[#075b37] transition hover:bg-emerald-50 hover:shadow-md cursor-pointer"
-          >
-            <UserRoundPlus className="h-5 w-5 fill-emerald-700/10" />
-            {t('login.createAccount')}
-            <Sparkles className="h-4 w-4 text-amber-500" />
-          </button>
+              <button
+                type="submit"
+                disabled={loading}
+                id="login-submit-button"
+                className="group flex h-[54px] w-full items-center justify-center gap-2 rounded-xl bg-[#087344] px-5 text-[16px] font-semibold text-white shadow-[0_10px_20px_rgba(0,115,68,0.2)] transition hover:bg-[#075b37] focus:outline-none focus:ring-4 focus:ring-emerald-200 disabled:cursor-wait disabled:opacity-70 cursor-pointer"
+              >
+                {loading ? t('login.signingIn') : t('login.submit')}
+                {!loading && <ArrowRight className="h-5 w-5 transition group-hover:translate-x-1" />}
+              </button>
+            </form>
 
-          <div className="relative z-10 mt-7 flex flex-wrap items-center gap-3 rounded-[17px] border border-emerald-100 bg-gradient-to-r from-emerald-50 to-[#f2fbf5] px-4 py-4 sm:flex-nowrap">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-700 text-white shadow-sm">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
-            <p className="min-w-[10rem] flex-1 text-[12px] leading-relaxed text-slate-700 sm:text-[13px]">{t('login.newMember')}</p>
-            <button
-              type="button"
-              onClick={onNavigateToSignup}
-              className="shrink-0 text-[12px] font-extrabold text-[#075b37] hover:underline sm:text-[13px]"
-            >
-              {t('login.createAccount')} <Sparkles className="ml-1 inline h-3.5 w-3.5 text-amber-500" /> →
-            </button>
-          </div>
+            <p className="mt-8 border-t border-slate-100 pt-6 text-center text-sm text-slate-600">
+              {t('login.newMember')}{' '}
+              <button
+                type="button"
+                onClick={onNavigateToSignup}
+                id="login-goto-signup"
+                className="font-semibold text-[#087344] hover:text-emerald-900 hover:underline cursor-pointer"
+              >
+                {t('login.createAccount')}
+              </button>
+            </p>
 
           {demoEnabled && (
             <div className="relative z-10 mt-5 rounded-2xl border border-slate-200/60 bg-slate-50/80 p-4">
@@ -279,7 +246,7 @@ export default function Login({ onLoginSuccess, onNavigateToSignup }: LoginProps
                 <HelpCircle className="h-4 w-4 text-emerald-800" />
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-700">{t('login.demo')}</span>
               </div>
-              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
                 {demoAccounts.map(demo => {
                   const Icon = demo.icon;
                   return (
@@ -300,6 +267,7 @@ export default function Login({ onLoginSuccess, onNavigateToSignup }: LoginProps
               </div>
             </div>
           )}
+          </div>
         </section>
       </section>
     </main>
