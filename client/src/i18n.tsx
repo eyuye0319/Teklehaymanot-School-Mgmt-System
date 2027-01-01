@@ -40,6 +40,7 @@ const en = {
   'login.showPassword': 'Show password',
   'login.hidePassword': 'Hide password',
 
+  'nav.heading': 'Academic Modules',
   'nav.dashboard': 'Overview Dashboard',
   'nav.students': 'Scholars Registry',
   'nav.teachers': 'Faculty Staff',
@@ -93,6 +94,7 @@ const am: Partial<Record<TKey, string>> = {
   'login.showPassword': 'የይለፍ ቃል አሳይ',
   'login.hidePassword': 'የይለፍ ቃል ደብቅ',
 
+  'nav.heading': 'የትምህርት ክፍሎች',
   'nav.dashboard': 'ዋና ገጽ',
   'nav.students': 'ተማሪዎች',
   'nav.teachers': 'መምህራን',

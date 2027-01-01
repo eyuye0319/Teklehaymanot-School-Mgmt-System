@@ -1,5 +1,7 @@
 // src/App.tsx
 import React, { useState, useEffect } from 'react';
+import { useLang, TKey } from './i18n';
+import { LanguagePicker } from './components/Login';
 import { 
   GraduationCap, Users, LayoutDashboard, Calendar, BookOpen, 
   Landmark, Megaphone, FileText, UserSquare2, Shield, LogIn, ChevronRight, HelpCircle, KeyRound, Download
@@ -29,6 +31,7 @@ import AnnouncementsModule from './components/AnnouncementsModule';
 import TimetableModule from './components/TimetableModule';
 
 export default function App() {
+  const { t } = useLang();
   // 1. Core Dataset States
   const [students, setStudents] = useState<Student[]>([]);
   const [teachers, setTeachers] = useState<Teacher[]>([]);
@@ -621,7 +624,7 @@ export default function App() {
               {currentUserRole === 'SUPER_ADMIN' && (
                 <button
                   onClick={handleDownloadBackup}
-                  title="Download a backup of all school data"
+                  title={t('app.backup')}
                   className="text-slate-400 hover:text-brand-green-800 p-1.5 hover:bg-brand-green-50 rounded-lg transition-all cursor-pointer flex-shrink-0"
                 >
                   <Download className="w-4 h-4" />
@@ -629,14 +632,14 @@ export default function App() {
               )}
               <button
                 onClick={handleChangePassword}
-                title="Change password"
+                title={t('app.changePassword')}
                 className="text-slate-400 hover:text-amber-700 p-1.5 hover:bg-amber-50 rounded-lg transition-all cursor-pointer flex-shrink-0"
               >
                 <KeyRound className="w-4 h-4" />
               </button>
               <button 
                 onClick={handleLogout}
-                title="Log Out from TSSMS"
+                title={t('app.logout')}
                 className="text-slate-400 hover:text-rose-600 p-1.5 hover:bg-rose-50 rounded-lg transition-all cursor-pointer flex-shrink-0"
               >
                 <LogIn className="w-4 h-4 rotate-180" />
@@ -645,7 +648,7 @@ export default function App() {
 
             {/* Navigation Menus */}
             <nav className="space-y-1">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest pl-3 block mb-2">Academic Modules</span>
+              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest pl-3 block mb-2">{t('nav.heading')}</span>
               {navItems.map(item => {
                 const Icon = item.icon;
                 const isActive = activePanel === item.id;
@@ -662,13 +665,15 @@ export default function App() {
                   >
                     <div className="flex items-center gap-2.5">
                       <Icon className={`w-4 h-4 ${isActive ? 'text-amber-400' : 'text-slate-400'}`} />
-                      <span>{item.label}</span>
+                      <span>{t(`nav.${item.id}` as TKey)}</span>
                     </div>
                     <ChevronRight className={`w-3.5 h-3.5 opacity-50 ${isActive ? 'text-white' : 'text-slate-400'}`} />
                   </button>
                 );
               })}
             </nav>
+
+            <LanguagePicker className="w-full" />
 
           </div>
         </aside>
