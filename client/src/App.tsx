@@ -16,7 +16,7 @@ import {
 // Import Modular Components
 import Login from './components/Login';
 import Signup from './components/Signup';
-import AdminDashboard from './components/AdminDashboard';
+import Dashboard from './components/Dashboard';
 import StudentModule from './components/StudentModule';
 import TeacherModule from './components/TeacherModule';
 import AcademicModule from './components/AcademicModule';
@@ -654,6 +654,7 @@ export default function App() {
                 return (
                   <button
                     key={item.id}
+                    id={`nav-${item.id}`}
                     onClick={() => setActivePanel(item.id)}
                     className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold tracking-wide transition-all ${
                       isActive 
@@ -679,7 +680,20 @@ export default function App() {
           
           {/* Active Panel router */}
           {activePanel === 'dashboard' && (
-            <AdminDashboard stats={stats} />
+            <Dashboard
+              role={currentUserRole}
+              userName={currentUserName}
+              stats={stats}
+              students={students}
+              subjects={subjects}
+              results={results}
+              assignments={assignments}
+              submissions={submissions}
+              payments={payments}
+              borrowRecords={borrowRecords}
+              announcements={announcements}
+              loggedStudentId={loggedStudentId}
+            />
           )}
 
           {activePanel === 'students' && (
