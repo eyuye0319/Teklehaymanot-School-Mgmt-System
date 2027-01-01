@@ -2,6 +2,7 @@ import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import { LanguageProvider } from './i18n';
 
 // Attach the session token to every API call, and sign the user out when the
 // server says the session is no longer valid.
@@ -24,6 +25,8 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <LanguageProvider>
+      <App />
+    </LanguageProvider>
   </StrictMode>,
 );
