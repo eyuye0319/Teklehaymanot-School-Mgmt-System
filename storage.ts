@@ -20,7 +20,7 @@ import type {
   User, Student, Teacher, Parent, Class, Subject, Attendance,
   Exam, Result, Assignment, Submission, Book, BorrowRecord,
   Payment, Announcement, Timetable
-} from "./src/types.js";
+} from "./shared/types.js";
 
 export interface DatabaseSchema {
   users: User[];

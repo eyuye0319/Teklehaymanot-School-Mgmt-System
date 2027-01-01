@@ -5,7 +5,7 @@ import {
   LogIn, Mail, Lock, Eye, EyeOff, ShieldAlert, ArrowRight, 
   Sparkles, Check, HelpCircle, School, GraduationCap, Users, UserSquare2, Landmark
 } from 'lucide-react';
-import { User, UserRole } from '../types';
+import { User, UserRole } from '../../shared/types';
 
 interface LoginProps {
   onLoginSuccess: (user: User, token: string) => void;

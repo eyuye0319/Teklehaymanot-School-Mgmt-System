@@ -5,7 +5,7 @@ import {
   UserPlus, Mail, Lock, User, ArrowLeft, ShieldCheck, 
   Sparkles, GraduationCap, Users, UserSquare2, School, Landmark, Phone, BookOpen
 } from 'lucide-react';
-import { User as UserType, Class, UserRole } from '../types';
+import { User as UserType, Class, UserRole } from '../../shared/types';
 
 interface SignupProps {
   onSignupSuccess: (user: UserType, token: string) => void;

@@ -1,7 +1,7 @@
 // src/components/AttendanceModule.tsx
 import React, { useState, useEffect } from 'react';
 import { UserCheck, Calendar, Filter, Save, FileSpreadsheet, Check, X, Clock } from 'lucide-react';
-import { Class, Student, Attendance } from '../types';
+import { Class, Student, Attendance } from '../../shared/types';
 
 interface AttendanceModuleProps {
   classes: Class[];

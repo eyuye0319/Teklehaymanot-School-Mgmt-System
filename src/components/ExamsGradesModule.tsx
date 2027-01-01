@@ -1,7 +1,7 @@
 // src/components/ExamsGradesModule.tsx
 import React, { useState, useEffect } from 'react';
 import { Award, Plus, Layers, FileText, CheckCircle2, Save, Printer, Star } from 'lucide-react';
-import { Class, Subject, Student, Exam, Result } from '../types';
+import { Class, Subject, Student, Exam, Result } from '../../shared/types';
 
 interface ExamsGradesModuleProps {
   classes: Class[];

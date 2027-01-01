@@ -10,7 +10,7 @@ import {
   User, Student, Teacher, Parent, Class, Subject, Attendance, 
   Exam, Result, Assignment, Submission, Book, BorrowRecord, 
   Payment, Announcement, Timetable, DashboardStats 
-} from './types';
+} from '../shared/types';
 
 
 // Import Modular Components

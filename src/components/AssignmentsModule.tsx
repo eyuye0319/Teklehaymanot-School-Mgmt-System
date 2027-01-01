@@ -1,7 +1,7 @@
 // src/components/AssignmentsModule.tsx
 import React, { useState } from 'react';
 import { ClipboardList, Plus, FileSpreadsheet, Eye, Save, Send, Calendar, CheckCircle2, CloudUpload } from 'lucide-react';
-import { Assignment, Submission, Subject, Student } from '../types';
+import { Assignment, Submission, Subject, Student } from '../../shared/types';
 
 interface AssignmentsModuleProps {
   assignments: Assignment[];
