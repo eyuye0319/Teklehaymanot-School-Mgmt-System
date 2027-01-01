@@ -53,8 +53,9 @@ export function emptyDB(): DatabaseSchema {
   return Object.fromEntries(COLLECTIONS.map(c => [c, []])) as unknown as DatabaseSchema;
 }
 
-// Local data file (git-ignored, so real records never reach the repository)
-const DB_PATH = path.join(process.cwd(), "data", "db.json");
+// Local data file (git-ignored, so real records never reach the repository).
+// DATA_FILE can point elsewhere, which the tests use to keep your data safe.
+const DB_PATH = process.env.DATA_FILE || path.join(process.cwd(), "data", "db.json");
 // Sample school, used only when SEED_DEMO_DATA=on
 const DEMO_DATA_PATH = path.join(process.cwd(), "server", "data", "demo_data.json");
 
