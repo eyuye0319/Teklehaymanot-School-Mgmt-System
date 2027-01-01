@@ -16,42 +16,42 @@
     },
     {
       "id": "u-sadmin-2",
-      "email": "schooladimn2@example.com",
+      "email": "schooladmin2@example.com",
       "name": "Solomon Tekle",
       "role": "SCHOOL_ADMIN",
       "createdAt": "2026-01-15T10:00:00Z"
     },
     {
       "id": "u-tch-1",
-      "email": "teacher2@example.com",
+      "email": "teacher1@example.com",
       "name": "Dr. Kassa Gebre",
       "role": "TEACHER",
       "createdAt": "2026-02-01T08:00:00Z"
     },
     {
       "id": "u-tch-2",
-      "email": "teacher3@example.com",
+      "email": "teacher2@example.com",
       "name": "Marta Hailu",
       "role": "TEACHER",
       "createdAt": "2026-02-01T08:30:00Z"
     },
     {
       "id": "u-tch-3",
-      "email": "teacher4@example.com",
+      "email": "teacher3@example.com",
       "name": "Yohannes Assefa",
       "role": "TEACHER",
       "createdAt": "2026-02-02T09:00:00Z"
     },
     {
       "id": "u-tch-4",
-      "email": "teacher5@example.com",
+      "email": "teacher4@example.com",
       "name": "Tigist Mengistu",
       "role": "TEACHER",
       "createdAt": "2026-02-02T09:30:00Z"
     },
     {
       "id": "u-tch-5",
-      "email": "teacher6@example.com",
+      "email": "teacher5@example.com",
       "name": "Dawit Girma",
       "role": "TEACHER",
       "createdAt": "2026-02-03T10:00:00Z"

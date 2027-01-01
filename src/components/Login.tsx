@@ -23,9 +23,9 @@ export default function Login({ onLoginSuccess, onNavigateToSignup }: LoginProps
   // Pre-configured demo accounts for high-fidelity evaluation
   const demoAccounts = [
     { role: 'SUPER_ADMIN', email: 'admin@example.com', password: 'admin123', name: 'Abebe Kebede (Super Admin)', icon: School, color: 'bg-red-50 text-red-700 border-red-200' },
-    { role: 'SCHOOL_ADMIN', email: 'schooladmin@example.com', password: 'admin123', name: 'Almaz Belay (Registrar)', icon: Landmark, color: 'bg-amber-50 text-amber-700 border-amber-200' },
+    { role: 'SCHOOL_ADMIN', email: 'schooladmin1@example.com', password: 'admin123', name: 'Almaz Belay (Registrar)', icon: Landmark, color: 'bg-amber-50 text-amber-700 border-amber-200' },
     { role: 'TEACHER', email: 'teacher1@example.com', password: 'teacher123', name: 'Dr. Kassa Gebre (Faculty)', icon: Users, color: 'bg-green-50 text-green-700 border-green-200' },
-    { role: 'STUDENT', email: 'student@example.com', password: 'student123', name: 'Bereket Tadesse (Student)', icon: GraduationCap, color: 'bg-blue-50 text-blue-700 border-blue-200' },
+    { role: 'STUDENT', email: 'student1@example.com', password: 'student123', name: 'Bereket Tadesse (Student)', icon: GraduationCap, color: 'bg-blue-50 text-blue-700 border-blue-200' },
     { role: 'PARENT', email: 'parent1@example.com', password: 'parent123', name: 'Tadesse Wolde (Parent)', icon: UserSquare2, color: 'bg-purple-50 text-purple-700 border-purple-200' },
   ];
 
