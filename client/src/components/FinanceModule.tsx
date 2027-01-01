@@ -1,7 +1,7 @@
 // src/components/FinanceModule.tsx
 import React, { useState } from 'react';
 import { Landmark, Plus, DollarSign, Filter, Search, CheckCircle2, Ticket, Receipt, Eye } from 'lucide-react';
-import { Student, Payment } from '../../shared/types';
+import { Student, Payment } from '../../../shared/types';
 
 interface FinanceModuleProps {
   students: Student[];

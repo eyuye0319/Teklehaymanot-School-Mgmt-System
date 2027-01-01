@@ -1,7 +1,7 @@
 // src/components/TeacherModule.tsx
 import React, { useState } from 'react';
 import { Plus, Search, Contact, GraduationCap, ArrowUpRight, BookOpen, UserCheck, KeyRound } from 'lucide-react';
-import { Teacher } from '../../shared/types';
+import { Teacher } from '../../../shared/types';
 
 interface TeacherModuleProps {
   teachers: Teacher[];

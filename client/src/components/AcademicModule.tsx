@@ -1,7 +1,7 @@
 // src/components/AcademicModule.tsx
 import React, { useState } from 'react';
 import { Plus, Book, Landmark, Users, Award, ShieldAlert, BadgeInfo } from 'lucide-react';
-import { Class, Subject, Teacher } from '../../shared/types';
+import { Class, Subject, Teacher } from '../../../shared/types';
 
 interface AcademicModuleProps {
   classes: Class[];

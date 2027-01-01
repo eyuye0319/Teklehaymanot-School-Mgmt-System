@@ -4,7 +4,7 @@ import {
   Plus, Search, GraduationCap, Trash2, Edit2, 
   MapPin, Calendar, ClipboardList, UserSquare, Filter, KeyRound 
 } from 'lucide-react';
-import { Student, Class, Parent } from '../../shared/types';
+import { Student, Class, Parent } from '../../../shared/types';
 
 interface StudentModuleProps {
   students: Student[];

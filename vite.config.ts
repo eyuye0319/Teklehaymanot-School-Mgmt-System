@@ -5,11 +5,17 @@ import { defineConfig } from "vite";
 
 export default defineConfig(() => {
   return {
+    // The web app lives in client/; the build goes to dist/ at the top level
+    root: path.resolve(__dirname, "client"),
+    build: {
+      outDir: path.resolve(__dirname, "dist"),
+      emptyOutDir: true,
+    },
     plugins: [react(), tailwindcss()],
 
     resolve: {
       alias: {
-        "@": path.resolve(__dirname, "."),
+        "@": path.resolve(__dirname, "client/src"),
       },
     },
 

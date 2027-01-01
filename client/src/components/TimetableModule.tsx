@@ -1,7 +1,7 @@
 // src/components/TimetableModule.tsx
 import React, { useState } from 'react';
 import { Calendar, Clock, MapPin, Filter, Layers, Plus } from 'lucide-react';
-import { Timetable, Class, Subject, Teacher } from '../../shared/types';
+import { Timetable, Class, Subject, Teacher } from '../../../shared/types';
 
 interface TimetableModuleProps {
   timetables: Timetable[];

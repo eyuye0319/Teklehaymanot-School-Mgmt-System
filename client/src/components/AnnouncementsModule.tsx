@@ -1,7 +1,7 @@
 // src/components/AnnouncementsModule.tsx
 import React, { useState } from 'react';
 import { Plus, Megaphone, Trash2, Calendar, Filter, Eye, User, Bell } from 'lucide-react';
-import { Announcement, AnnouncementCategory, UserRole } from '../../shared/types';
+import { Announcement, AnnouncementCategory, UserRole } from '../../../shared/types';
 
 interface AnnouncementsModuleProps {
   announcements: Announcement[];

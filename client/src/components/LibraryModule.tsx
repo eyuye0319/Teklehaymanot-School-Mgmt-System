@@ -1,7 +1,7 @@
 // src/components/LibraryModule.tsx
 import React, { useState } from 'react';
 import { BookOpen, Plus, Search, Filter, Calendar, Check, BookMarked, UserMinus } from 'lucide-react';
-import { Book, BorrowRecord, Student } from '../../shared/types';
+import { Book, BorrowRecord, Student } from '../../../shared/types';
 
 interface LibraryModuleProps {
   books: Book[];

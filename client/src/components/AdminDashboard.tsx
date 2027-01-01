@@ -8,7 +8,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, 
   Tooltip, Legend, ResponsiveContainer, AreaChart, Area 
 } from 'recharts';
-import { DashboardStats } from '../../shared/types';
+import { DashboardStats } from '../../../shared/types';
 
 interface AdminDashboardProps {
   stats: DashboardStats;
