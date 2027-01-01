@@ -7,6 +7,11 @@ import fs from "fs";
 import path from "path";
 import cors from "cors";
 import crypto from "crypto";
+import {
+  db, saveDB, withData, hasChanges, persistChanges, attendanceSummary,
+  kvGet, kvSetIfMissing, kvIncrement, kvDelete, usePostgres,
+  type CollectionName, type AttendanceFilter,
+} from "./storage.js";
 
 
 import type { 
@@ -17,10 +22,6 @@ import type {
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-// Local data file (git-ignored, so real records never reach the repository)
-const DB_PATH = path.join(process.cwd(), "data", "db.json");
-// Sample school used only when SEED_DEMO_DATA=on
-const DEMO_DATA_PATH = path.join(process.cwd(), "src", "db", "demo_data.json");
 
 app.use(express.json());
 
@@ -71,104 +72,10 @@ function publicUser<T extends User | undefined | null>(user: T): T {
 }
 
 
-// Lowdb-like JSON persistence
-interface DatabaseSchema {
-  users: User[];
-  teachers: Teacher[];
-  parents: Parent[];
-  classes: Class[];
-  students: Student[];
-  subjects: Subject[];
-  attendance: Attendance[];
-  exams: Exam[];
-  results: Result[];
-  assignments: Assignment[];
-  submissions: Submission[];
-  books: Book[];
-  borrowRecords: BorrowRecord[];
-  payments: Payment[];
-  announcements: Announcement[];
-  timetables: Timetable[];
-}
-
-function emptyDB(): DatabaseSchema {
-  return {
-    users: [], teachers: [], parents: [], classes: [], students: [], subjects: [],
-    attendance: [], exams: [], results: [], assignments: [], submissions: [],
-    books: [], borrowRecords: [], payments: [], announcements: [], timetables: [],
-  };
-}
-
-function loadDB(): DatabaseSchema {
-  try {
-    if (fs.existsSync(DB_PATH)) {
-      return { ...emptyDB(), ...JSON.parse(fs.readFileSync(DB_PATH, "utf-8")) };
-    }
-  } catch (error) {
-    console.error("Failed to load the local data file, starting from the seed", error);
-  }
-
-  // First start: an empty school, or the sample school when asked for
-  if (process.env.SEED_DEMO_DATA === "on") {
-    try {
-      return { ...emptyDB(), ...JSON.parse(fs.readFileSync(DEMO_DATA_PATH, "utf-8")) };
-    } catch (error) {
-      console.error("Failed to load demo data", error);
-    }
-  }
-  return emptyDB();
-}
-
-// --- Persistent storage ---
-// On Vercel the filesystem is read-only, so data is kept in Upstash Redis
-// when its REST credentials are configured (the Vercel Upstash integration
-// sets KV_REST_API_URL / KV_REST_API_TOKEN). Without them, the local JSON
-// file is used, which is fine for local development.
-const KV_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const KV_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-const KV_DB_KEY = "tssms:db";
-const KV_SECRET_KEY = "tssms:auth-secret";
-const useKV = Boolean(KV_URL && KV_TOKEN);
-
-async function kv(command: (string | number)[]): Promise<any> {
-  const r = await fetch(KV_URL!, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${KV_TOKEN}`, "Content-Type": "application/json" },
-    body: JSON.stringify(command),
-  });
-  const body = await r.json().catch(() => ({}));
-  if (!r.ok || body.error) throw new Error(`KV ${command[0]} failed: ${body.error || r.status}`);
-  return body.result;
-}
-
-let dbDirty = false;
-
-function saveDB(db: DatabaseSchema) {
-  if (useKV) {
-    // Written to Redis before the response is sent (see middleware below)
-    dbDirty = true;
-    return;
-  }
-  try {
-    fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
-    fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2), "utf-8");
-  } catch (error) {
-    console.error("Failed to save the local data file", error);
-  }
-}
-
-// Load DB once at start; with KV it is reloaded on every API request
-let db = loadDB();
-const seedDB: DatabaseSchema = JSON.parse(JSON.stringify(db));
-
-async function loadFromKV() {
-  const stored = await kv(["GET", KV_DB_KEY]);
-  if (stored) {
-    db = JSON.parse(stored);
-  } else {
-    db = JSON.parse(JSON.stringify(seedDB));
-    dbDirty = true;
-  }
+// Unique record ids: a timestamp alone can repeat when two saves happen in
+// the same millisecond, and the database would then overwrite a record
+function uid(): string {
+  return `${Date.now()}-${crypto.randomBytes(4).toString("hex")}`;
 }
 
 // --- Signed session tokens ---
@@ -176,16 +83,12 @@ let authSecret: string | null = process.env.AUTH_SECRET || null;
 
 async function getAuthSecret(): Promise<string> {
   if (authSecret) return authSecret;
-  const fresh = crypto.randomBytes(32).toString("hex");
-  if (useKV) {
-    // Shared by every serverless instance, so tokens stay valid across them
-    await kv(["SET", KV_SECRET_KEY, fresh, "NX"]);
-    authSecret = (await kv(["GET", KV_SECRET_KEY])) || fresh;
-  } else {
+  // Stored in the database so every server instance signs with the same key
+  if (!usePostgres) {
     console.warn("AUTH_SECRET is not set; using a per-process secret (sessions end when the server restarts).");
-    authSecret = fresh;
   }
-  return authSecret!;
+  authSecret = await kvSetIfMissing("auth-secret", crypto.randomBytes(32).toString("hex"));
+  return authSecret;
 }
 
 const TOKEN_TTL_SECONDS = 60 * 60 * 12; // 12 hours
@@ -224,7 +127,8 @@ function ensureOwnerAdmin() {
   const existing = db.users.find(u => u.email.toLowerCase() === email);
   if (!existing) {
     const admin: User = {
-      id: `u-owner-${crypto.randomBytes(4).toString("hex")}`,
+      // Same id on every server instance, so two cannot create two owners
+      id: `u-owner-${crypto.createHash("sha256").update(email).digest("hex").slice(0, 12)}`,
       email,
       name: process.env.ADMIN_NAME || "School Owner",
       role: "SUPER_ADMIN",
@@ -316,43 +220,24 @@ function prepareAccountPassword(email: string, password: unknown):
 const LOGIN_WINDOW_SECONDS = 15 * 60;
 const MAX_FAILS_PER_ACCOUNT = 5;
 const MAX_FAILS_PER_IP = 20;
-const localFails = new Map<string, { count: number; until: number }>();
-
 function clientIp(req: express.Request): string {
   const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
   return forwarded || req.socket.remoteAddress || "unknown";
 }
 
 // Storage errors must not block sign-in, so these helpers never throw
-async function failCount(key: string): Promise<number> {
-  if (useKV) return Number(await kv(["GET", key]).catch(logKvError)) || 0;
-  const entry = localFails.get(key);
-  if (!entry || entry.until < Date.now()) return 0;
-  return entry.count;
-}
-
-async function addFail(key: string): Promise<void> {
-  if (useKV) {
-    const count = await kv(["INCR", key]).catch(logKvError);
-    if (count === 1) await kv(["EXPIRE", key, LOGIN_WINDOW_SECONDS]).catch(logKvError);
-    return;
-  }
-  const entry = localFails.get(key);
-  if (!entry || entry.until < Date.now()) {
-    localFails.set(key, { count: 1, until: Date.now() + LOGIN_WINDOW_SECONDS * 1000 });
-  } else {
-    entry.count += 1;
-  }
-}
-
-async function clearFails(key: string): Promise<void> {
-  if (useKV) await kv(["DEL", key]).catch(logKvError);
-  else localFails.delete(key);
-}
-
-function logKvError(error: unknown): null {
+function logLimitError(error: unknown): null {
   console.error("Login limit storage error", error);
   return null;
+}
+async function failCount(key: string): Promise<number> {
+  return Number(await kvGet(key).catch(logLimitError)) || 0;
+}
+async function addFail(key: string): Promise<void> {
+  await kvIncrement(key, LOGIN_WINDOW_SECONDS).catch(logLimitError);
+}
+async function clearFails(key: string): Promise<void> {
+  await kvDelete(key).catch(logLimitError);
 }
 
 // Demo accounts (password-less seed users) can be turned off in production
@@ -378,28 +263,79 @@ const WRITE_PERMISSIONS: [string, RegExp, string[]][] = [
 
 const PUBLIC_ROUTES = ["/api/auth/login", "/api/auth/signup", "/api/auth/config"];
 
+// Which collections each API area reads or writes, besides users, students
+// and parents (always loaded for sign-in and access checks). A handler that
+// touches anything else fails loudly, so a gap shows up in testing.
+const BASE_COLLECTIONS: CollectionName[] = ["users", "students", "parents"];
+const COLLECTIONS_BY_AREA: Record<string, CollectionName[]> = {
+  auth: ["teachers"],
+  users: [],
+  parents: [],
+  stats: ["payments", "results", "teachers", "classes", "books"],
+  students: ["classes"],
+  teachers: ["teachers"],
+  classes: ["classes", "teachers"],
+  subjects: ["subjects", "classes", "teachers"],
+  attendance: [],
+  exams: ["exams", "subjects", "classes"],
+  results: ["results", "exams", "subjects"],
+  assignments: ["assignments", "subjects", "classes"],
+  submissions: ["submissions", "assignments"],
+  books: ["books"],
+  borrow: ["borrowRecords", "books"],
+  payments: ["payments"],
+  announcements: ["announcements"],
+  timetable: ["timetables", "classes", "subjects", "teachers"],
+};
+
+// Attendance is the largest collection, so only the needed slice is loaded
+function attendanceNeeded(req: express.Request, area: string): AttendanceFilter | "none" {
+  if (area !== "attendance") return "none";
+  if (req.method === "GET") {
+    const q = req.query as Record<string, unknown>;
+    return {
+      classId: typeof q.classId === "string" ? q.classId : undefined,
+      date: typeof q.date === "string" ? q.date : undefined,
+    };
+  }
+  const date = req.body?.date;
+  return typeof date === "string" && date ? { date } : "none";
+}
+
 app.use("/api", async (req, res, next) => {
+  const fullPath = req.originalUrl.split("?")[0];
+  const area = fullPath.split("/")[2] || "";
+  const collections = [...BASE_COLLECTIONS, ...(COLLECTIONS_BY_AREA[area] || [])];
   try {
-    if (useKV) await loadFromKV();
+    await withData(`${req.method} ${fullPath}`, collections, attendanceNeeded(req, area), () => {
+      authorize(req, res, next, fullPath).catch(error => {
+        console.error(error);
+        if (!res.headersSent) res.status(503).json({ error: "The database is unavailable, please try again" });
+      });
+    });
+  } catch (error) {
+    console.error(error);
+    if (!res.headersSent) res.status(503).json({ error: "The database is unavailable, please try again" });
+  }
+});
+
+async function authorize(req: express.Request, res: express.Response, next: express.NextFunction, fullPath: string) {
     ensureOwnerAdmin();
 
-    // Persist any change before the response goes out
-    if (useKV) {
-      const originalJson = res.json.bind(res);
-      res.json = ((body: any) => {
-        if (!dbDirty) return originalJson(body);
-        kv(["SET", KV_DB_KEY, JSON.stringify(db)])
-          .then(() => { dbDirty = false; originalJson(body); })
-          .catch(err => {
-            console.error(err);
-            res.status(500);
-            originalJson({ error: "Failed to save changes" });
-          });
-        return res;
-      }) as any;
-    }
+    // Write any changes to the database before the response goes out
+    const originalJson = res.json.bind(res);
+    res.json = ((body: any) => {
+      if (!hasChanges()) return originalJson(body);
+      persistChanges()
+        .then(() => originalJson(body))
+        .catch(err => {
+          console.error(err);
+          res.status(500);
+          originalJson({ error: "Failed to save changes, please try again" });
+        });
+      return res;
+    }) as any;
 
-    const fullPath = req.originalUrl.split("?")[0];
     const secret = await getAuthSecret();
     const header = req.headers.authorization || "";
     const token = header.startsWith("Bearer ") ? header.slice(7) : "";
@@ -441,11 +377,7 @@ app.use("/api", async (req, res, next) => {
       }
     }
     next();
-  } catch (error) {
-    console.error(error);
-    res.status(503).json({ error: "Storage is unavailable, please try again" });
-  }
-});
+}
 
 // Change your own password
 app.post("/api/auth/change-password", (req, res) => {
@@ -557,7 +489,7 @@ app.post("/api/auth/signup", (req, res) => {
     return;
   }
 
-  const userId = `u-${role.toLowerCase().substring(0, 3)}-${Date.now()}`;
+  const userId = `u-${role.toLowerCase().substring(0, 3)}-${uid()}`;
   const newUser: User = {
     id: userId,
     email: emailLower,
@@ -574,7 +506,7 @@ app.post("/api/auth/signup", (req, res) => {
     const studentCount = db.students.length + 1;
     const studentIdStr = `TSS/2026/${String(100 + studentCount).padStart(4, '0')}`;
     const newStudent: Student = {
-      id: `s-${Date.now()}`,
+      id: `s-${uid()}`,
       userId: userId,
       studentId: studentIdStr,
       dateOfBirth: extraDetails?.dateOfBirth || "2010-01-01",
@@ -589,7 +521,7 @@ app.post("/api/auth/signup", (req, res) => {
     const teacherCount = db.teachers.length + 1;
     const teacherIdStr = `TCH/2026/${String(100 + teacherCount).padStart(4, '0')}`;
     const newTeacher: Teacher = {
-      id: `t-${Date.now()}`,
+      id: `t-${uid()}`,
       userId: userId,
       teacherId: teacherIdStr,
       specialization: extraDetails?.specialization || "General Studies",
@@ -599,7 +531,7 @@ app.post("/api/auth/signup", (req, res) => {
     db.teachers.push(newTeacher);
   } else if (role === "PARENT") {
     const newParent: Parent = {
-      id: `p-${Date.now()}`,
+      id: `p-${uid()}`,
       userId: userId,
       phone: extraDetails?.phone || "",
       occupation: extraDetails?.occupation || "",
@@ -618,7 +550,7 @@ app.post("/api/auth/signup", (req, res) => {
 });
 
 // 2. Dashboard Stats
-app.get("/api/stats", (req, res) => {
+app.get("/api/stats", async (req, res) => {
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
   // Fees
@@ -643,17 +575,19 @@ app.get("/api/stats", (req, res) => {
     return { month: MONTHS[d.getMonth()], collected, target };
   });
 
-  // Attendance: overall rate, and the rate on each of the last 7 recorded days
-  const isPresent = (a: Attendance) => a.status === "PRESENT" || a.status === "LATE";
-  const totalAtt = db.attendance.length;
-  const attendanceRate = totalAtt > 0
-    ? Number(((db.attendance.filter(isPresent).length / totalAtt) * 100).toFixed(1))
-    : 0;
-  const dates = [...new Set(db.attendance.map(a => a.date))].sort().slice(-7);
-  const attendanceTrend = dates.map(date => {
-    const day = db.attendance.filter(a => a.date === date);
-    return { date: date.slice(5), rate: Number(((day.filter(isPresent).length / day.length) * 100).toFixed(1)) };
-  });
+  // Attendance: overall rate, and the rate on each of the last 7 recorded
+  // days (totalled in the database, so attendance is never loaded whole)
+  let summary;
+  try {
+    summary = await attendanceSummary();
+  } catch (error) {
+    console.error(error);
+    res.status(503).json({ error: "The database is unavailable, please try again" });
+    return;
+  }
+  const rate = (present: number, total: number) => total > 0 ? Number(((present / total) * 100).toFixed(1)) : 0;
+  const attendanceRate = rate(summary.present, summary.total);
+  const attendanceTrend = summary.byDate.map(d => ({ date: d.date.slice(5), rate: rate(d.present, d.total) }));
 
   // Grades from recorded results
   const gradeCounts = new Map<string, number>();
@@ -722,7 +656,7 @@ app.post("/api/students", (req, res) => {
   }
 
   // Create User
-  const newUserId = `u-std-${Date.now()}`;
+  const newUserId = `u-std-${uid()}`;
   const newUser: User = {
     id: newUserId,
     email: email.toLowerCase(),
@@ -738,7 +672,7 @@ app.post("/api/students", (req, res) => {
 
   // Create Student
   const newStudent: Student = {
-    id: `s-${Date.now()}`,
+    id: `s-${uid()}`,
     userId: newUserId,
     studentId: generatedId,
     dateOfBirth: dateOfBirth || "2010-01-01",
@@ -828,7 +762,7 @@ app.post("/api/teachers", (req, res) => {
     return;
   }
 
-  const newUserId = `u-tch-${Date.now()}`;
+  const newUserId = `u-tch-${uid()}`;
   const newUser: User = {
     id: newUserId,
     email: email.toLowerCase(),
@@ -839,7 +773,7 @@ app.post("/api/teachers", (req, res) => {
   (newUser as any).password = hashPassword(account.password);
 
   const newTeacher: Teacher = {
-    id: `t-${Date.now()}`,
+    id: `t-${uid()}`,
     userId: newUserId,
     teacherId: `TCH/2026/${String(100 + db.teachers.length + 1).padStart(4, '0')}`,
     specialization: specialization || "General Science",
@@ -875,7 +809,7 @@ app.post("/api/classes", (req, res) => {
   }
 
   const newClass: Class = {
-    id: `c-${Date.now()}`,
+    id: `c-${uid()}`,
     name,
     grade: Number(grade),
     section,
@@ -912,7 +846,7 @@ app.post("/api/subjects", (req, res) => {
   }
 
   const newSubject: Subject = {
-    id: `sub-${Date.now()}`,
+    id: `sub-${uid()}`,
     name,
     code,
     creditHours: Number(creditHours) || 3,
@@ -999,7 +933,7 @@ app.post("/api/exams", (req, res) => {
   }
 
   const newExam: Exam = {
-    id: `ex-${Date.now()}`,
+    id: `ex-${uid()}`,
     name,
     type: type || "MIDTERM",
     maxMarks: Number(maxMarks) || 100,
@@ -1105,7 +1039,7 @@ app.post("/api/assignments", (req, res) => {
   }
 
   const newAsm: Assignment = {
-    id: `asm-${Date.now()}`,
+    id: `asm-${uid()}`,
     title,
     description: description || "",
     dueDate: dueDate || new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString().split('T')[0],
@@ -1154,7 +1088,7 @@ app.post("/api/submissions", (req, res) => {
   db.submissions = db.submissions.filter(s => !(s.assignmentId === assignmentId && s.studentId === studentId));
 
   const newSubm: Submission = {
-    id: `subm-${Date.now()}`,
+    id: `subm-${uid()}`,
     assignmentId,
     studentId,
     submittedAt: new Date().toISOString(),
@@ -1200,7 +1134,7 @@ app.post("/api/books", (req, res) => {
 
   const qty = Number(quantity) || 1;
   const newBook: Book = {
-    id: `b-${Date.now()}`,
+    id: `b-${uid()}`,
     title,
     author,
     isbn,
@@ -1244,7 +1178,7 @@ app.post("/api/borrow", (req, res) => {
   db.books[bookIdx].availableQuantity -= 1;
 
   const newRecord: BorrowRecord = {
-    id: `br-${Date.now()}`,
+    id: `br-${uid()}`,
     bookId,
     studentId,
     borrowedAt: new Date().toISOString().split('T')[0],
@@ -1304,7 +1238,7 @@ app.post("/api/payments", (req, res) => {
   }
 
   const newPayment: Payment = {
-    id: `pay-${Date.now()}`,
+    id: `pay-${uid()}`,
     studentId,
     title,
     amount: Number(amount),
@@ -1364,7 +1298,7 @@ app.post("/api/announcements", (req, res) => {
   }
 
   const newAnn: Announcement = {
-    id: `ann-${Date.now()}`,
+    id: `ann-${uid()}`,
     title,
     content,
     category: category || "GENERAL",
@@ -1411,7 +1345,7 @@ app.post("/api/timetable", (req, res) => {
   }
 
   const newTt: Timetable = {
-    id: `tt-${Date.now()}`,
+    id: `tt-${uid()}`,
     classId,
     subjectId,
     teacherId,
