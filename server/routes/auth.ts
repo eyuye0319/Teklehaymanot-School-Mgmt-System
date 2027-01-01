@@ -100,6 +100,38 @@ router.post("/api/auth/login", async (req, res) => {
   });
 });
 
+// Classes students can pick when signing up: Grade 9 to 12, sections A to G
+const SIGNUP_GRADES = [9, 10, 11, 12];
+const SIGNUP_SECTIONS = ["A", "B", "C", "D", "E", "F", "G"];
+
+function currentAcademicYear(): string {
+  const existing = db.classes.map(c => c.academicYear).filter(Boolean).sort();
+  if (existing.length) return existing[existing.length - 1];
+  const now = new Date();
+  const start = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1; // school year starts in September
+  return `${start}/${start + 1}`;
+}
+
+// Returns the id of the class for this grade and section, creating it the
+// first time a student picks it. Anything outside the allowed list is ignored.
+function classIdFor(grade: unknown, section: unknown): string | null {
+  const g = Number(grade);
+  const sec = String(section || "").toUpperCase();
+  if (!SIGNUP_GRADES.includes(g) || !SIGNUP_SECTIONS.includes(sec)) return null;
+  const found = db.classes.find(c => Number(c.grade) === g && String(c.section).toUpperCase() === sec);
+  if (found) return found.id;
+  const created = {
+    id: `c-${uid()}`,
+    name: `Grade ${g}${sec}`,
+    grade: g,
+    section: sec,
+    academicYear: currentAcademicYear(),
+    advisorTeacherId: null,
+  };
+  db.classes.push(created);
+  return created.id;
+}
+
 // 1b. Signup Endpoint (Creates new User and role-specific profile entry)
 router.post("/api/auth/signup", (req, res) => {
   const { name, email, password, role, extraDetails } = req.body;
@@ -152,7 +184,7 @@ router.post("/api/auth/signup", (req, res) => {
       gender: extraDetails?.gender || "Male",
       address: extraDetails?.address || "Addis Ababa",
       enrollmentDate: new Date().toISOString().split('T')[0],
-      classId: extraDetails?.classId || null,
+      classId: classIdFor(extraDetails?.grade, extraDetails?.section),
       parentId: extraDetails?.parentId || null
     };
     db.students.push(newStudent);

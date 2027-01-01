@@ -221,6 +221,20 @@ async function emptySchoolTests(E) {
   r = await call(E, "GET", "/api/stats", null, owner);
   check("dashboard shows real zeros", r.json.totalStudents === 0 && r.json.attendanceRate === 0);
   check("no demo admin exists", (await login(E, "admin@example.com", "admin123")).status === 401);
+
+  section("Choosing a class at sign-up");
+  const join = (email, grade, section, classId) => call(E, "POST", "/api/auth/signup", {
+    name: "New Student", email, password: "longpassword", role: "STUDENT", extraDetails: { grade, section, classId },
+  });
+  await join("g11a@x.com", 11, "G");
+  await join("g11b@x.com", 11, "g");
+  await join("bad@x.com", 13, "A", "c-someone-elses");
+  const classes = (await call(E, "GET", "/api/classes", null, owner)).json;
+  const students = (await call(E, "GET", "/api/students", null, owner)).json;
+  const g11 = classes.filter(c => c.grade === 11 && c.section === "G");
+  check("picking Grade 11G creates that class once", g11.length === 1 && g11[0].name === "Grade 11G", JSON.stringify(classes));
+  check("both students are placed in Grade 11G", students.filter(s => s.classId === g11[0]?.id).length === 2);
+  check("a grade outside 9 to 12 leaves the student unplaced", classes.length === 1 && students.some(s => s.classId === null));
 }
 
 async function demoOffTests(C) {
